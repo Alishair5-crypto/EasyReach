@@ -36,6 +36,14 @@ const channelNames = [
   "Custom API",
 ];
 
+// Snapshot of active public plan configuration verified from public.plans on 2026-12-12.
+const plans = [
+  { name: "Free / Trial", price: "0", setup: "0", agents: "1 AI agent", channels: "2 channels", conversations: "100 conversations", orders: "50 orders", messages: "10,000 AI messages", note: "7-day trial", featured: false },
+  { name: "Silver", price: "12,000", setup: "15,000", agents: "1 AI agent", channels: "2 channels", conversations: "2,000 conversations", orders: "500 orders", messages: "10,000 AI messages", note: "Starter plan", featured: false },
+  { name: "Gold", price: "18,000", setup: "25,000", agents: "3 AI agents", channels: "6 channels", conversations: "3,000 conversations", orders: "2,500 orders", messages: "20,000 AI messages", note: "Growth plan", featured: true },
+  { name: "Diamond", price: "35,000", setup: "50,000", agents: "10 AI agents", channels: "50 channels", conversations: "5,000 conversations", orders: "10,000 orders", messages: "50,000 AI messages", note: "Full platform", featured: false },
+];
+
 export default function Home() {
   return (
     <main className="marketing">
@@ -49,6 +57,7 @@ export default function Home() {
           <a href="#platform">Platform</a>
           <a href="#workflow">How it works</a>
           <a href="#channels">Channels</a>
+          <a href="#pricing">Pricing</a>
         </nav>
         <div className="marketing-nav-actions">
           <a className="marketing-signin" href="/signin">Sign in</a>
@@ -156,6 +165,33 @@ export default function Home() {
           <div><h2>Meet customers on the channels they already use.</h2><p>EasyReach includes guided connection paths for the channels and business systems below. Actual availability depends on provider credentials, authorization and successful connection verification.</p></div>
           <div className="channel-name-grid">{channelNames.map((name) => <span key={name}>{name}</span>)}</div>
         </div>
+      </section>
+
+      <section className="marketing-pricing" id="pricing">
+        <div className="marketing-section-label">PLANS & PRICING · PKR</div>
+        <div className="marketing-pricing-head">
+          <h2>Start with the essentials.<br /><em>Scale with your operation.</em></h2>
+          <p>Current EasyReach plan limits and fees, configured for the Pakistan market. Monthly subscription and one-time setup fees are shown separately.</p>
+        </div>
+        <div className="pricing-grid">
+          {plans.map((plan) => (
+            <article className={`pricing-card ${plan.featured ? "featured" : ""}`} key={plan.name}>
+              <div className="pricing-card-top"><span>{plan.name}</span>{plan.featured ? <b>GROWTH</b> : null}</div>
+              <p className="pricing-note">{plan.note}</p>
+              <div className="pricing-price"><strong>{plan.price === "0" ? "Free" : `₨${plan.price}`}</strong><span>{plan.price === "0" ? "7 days" : "/ month"}</span></div>
+              <div className="pricing-setup">{plan.setup === "0" ? "No setup fee" : `₨${plan.setup} one-time setup`}</div>
+              <ul>
+                <li>{plan.agents}</li>
+                <li>{plan.channels}</li>
+                <li>{plan.conversations}</li>
+                <li>{plan.orders}</li>
+                <li>{plan.messages}</li>
+              </ul>
+              <a className={plan.featured ? "marketing-button" : "pricing-link"} href="/signup">Choose {plan.name} <span aria-hidden="true">↗</span></a>
+            </article>
+          ))}
+        </div>
+        <p className="pricing-footnote">Prices and limits reflect the active EasyReach plan configuration checked on 12 December 2026. Provider fees, taxes and any future plan changes are not represented here.</p>
       </section>
 
       <section className="marketing-close">
