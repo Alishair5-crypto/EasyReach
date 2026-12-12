@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./design-system.css";
 
 export const metadata: Metadata = {
-  title: "EasyReach — AI Sales Workforce",
+  title: {
+    default: "EasyReach — AI Sales Workforce",
+    template: "%s · EasyReach",
+  },
   description:
     "Connect your customer channels and business data to deliver a fast, trustworthy AI sales experience.",
+  applicationName: "EasyReach",
 };
 
 export default function RootLayout({
