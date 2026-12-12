@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
 import "./design-system.css";
 import "./marketing.css";
@@ -20,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>{children}<footer className="developer-footer"><span>Developed by Muhammad Shahzad</span><span>Need Help? <Link href="https://wa.me/923046093592" target="_blank" rel="noopener noreferrer">WhatsApp: 03046093592</Link></span></footer></body>
     </html>
   );
 }
