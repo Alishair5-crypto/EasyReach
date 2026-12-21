@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isSuperAdminEmail } from "./platform-owner.mjs";
 import { createClient } from "./supabase/server";
 
 export async function getUser() {
@@ -18,6 +19,23 @@ export async function getUser() {
 export async function requireUser() {
   const { supabase, user } = await getUser();
   if (!user) redirect("/signin");
+  return { supabase, user };
+}
+
+/**
+ * Platform-owner authorization is independent of tenant membership and roles.
+ * Missing configuration, missing user email, or a non-matching email denies access.
+ */
+export async function requireSuperAdmin() {
+  const { supabase, user } = await getUser();
+
+  if (!user) redirect("/signin");
+
+  const configuredEmail = process.env.SUPER_ADMIN_EMAIL;
+  if (!isSuperAdminEmail(user.email, configuredEmail)) {
+    redirect("/dashboard");
+  }
+
   return { supabase, user };
 }
 
