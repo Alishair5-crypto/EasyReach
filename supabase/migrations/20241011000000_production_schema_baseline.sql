@@ -556,14 +556,14 @@ begin
   );
   return new;
 end;
-$function$
+$function$;
 REVOKE ALL ON FUNCTION private.audit_knowledge_document_change() FROM PUBLIC, anon, authenticated, service_role;
 CREATE OR REPLACE FUNCTION private.is_tenant_admin(uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$ select exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant and tm.user_id=auth.uid() and tm.role in ('owner','admin')); $function$
+AS $function$ select exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant and tm.user_id=auth.uid() and tm.role in ('owner','admin')); $function$;
 REVOKE ALL ON FUNCTION private.is_tenant_admin(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION private.is_tenant_admin(uuid) TO "authenticated";
 CREATE OR REPLACE FUNCTION private.is_tenant_knowledge_editor(uuid)
@@ -579,7 +579,7 @@ AS $function$
       and tm.user_id = auth.uid()
       and tm.role in ('owner', 'admin', 'manager')
   );
-$function$
+$function$;
 REVOKE ALL ON FUNCTION private.is_tenant_knowledge_editor(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION private.is_tenant_knowledge_editor(uuid) TO "authenticated";
 CREATE OR REPLACE FUNCTION private.is_tenant_member(uuid)
@@ -587,7 +587,7 @@ CREATE OR REPLACE FUNCTION private.is_tenant_member(uuid)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$ select exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant and tm.user_id=auth.uid()); $function$
+AS $function$ select exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant and tm.user_id=auth.uid()); $function$;
 REVOKE ALL ON FUNCTION private.is_tenant_member(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION private.is_tenant_member(uuid) TO "authenticated";
 CREATE OR REPLACE FUNCTION private.prevent_knowledge_tenant_reassignment()
@@ -602,7 +602,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 REVOKE ALL ON FUNCTION private.prevent_knowledge_tenant_reassignment() FROM PUBLIC, anon, authenticated, service_role;
 CREATE OR REPLACE FUNCTION public.ai_action_confirmations_immutable_guard()
  RETURNS trigger
@@ -615,7 +615,7 @@ begin
   end if;
   return new;
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.ai_action_confirmations_immutable_guard() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.ai_action_confirmations_immutable_guard() TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.ai_action_confirmations_immutable_guard() TO "anon";
@@ -687,7 +687,7 @@ begin
 
   return v_tenant;
 end;
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.bootstrap_tenant(text, text, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.bootstrap_tenant(text, text, text) TO "service_role";
 GRANT EXECUTE ON FUNCTION public.bootstrap_tenant(text, text, text) TO "authenticated";
@@ -730,7 +730,7 @@ begin
     'expires_at',c.expires_at
   );
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.confirm_ai_action(uuid, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.confirm_ai_action(uuid, text) TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.confirm_ai_action(uuid, text) TO "service_role";
@@ -765,7 +765,7 @@ begin
  end if;
  return query select true,v_qty;
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.consume_usage(uuid, text, bigint, bigint) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.consume_usage(uuid, text, bigint, bigint) TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.consume_usage(uuid, text, bigint, bigint) TO "service_role";
@@ -804,7 +804,7 @@ begin
 exception when unique_violation then select id into v_order from public.orders where tenant_id=p_tenant_id and creation_idempotency_key=trim(p_idempotency_key) limit 1; if v_order is not null then return v_order; end if; raise;
 when invalid_text_representation then raise exception 'invalid_item_id';
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) TO "anon";
@@ -873,7 +873,7 @@ begin
     'expires_at',p_expires_at
   );
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone) TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone) TO "service_role";
@@ -961,7 +961,7 @@ begin
 
   return NEW;
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.enforce_resource_limit() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_resource_limit() TO "service_role";
 CREATE OR REPLACE FUNCTION public.execute_confirmed_order_atomic(uuid, text)
@@ -988,7 +988,7 @@ begin
  insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason) values(p_tenant_id,auth.uid(),'ai.confirmed_order_created','order',v_order,jsonb_build_object('confirmation_id',c.id,'payload_hash',c.payload_hash),jsonb_build_object('order_id',v_order),'Explicit server-issued action confirmation');
  return jsonb_build_object('confirmation_id',c.id,'order_id',v_order,'action_type','create_order','consumed_at',now());
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.execute_confirmed_order_atomic(uuid, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.execute_confirmed_order_atomic(uuid, text) TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.execute_confirmed_order_atomic(uuid, text) TO "service_role";
@@ -1004,7 +1004,7 @@ BEGIN
   ON CONFLICT (tenant_id) DO NOTHING;
   RETURN NEW;
 END;
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.handle_new_tenant_entitlement() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.handle_new_tenant_entitlement() TO "service_role";
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -1019,7 +1019,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.handle_new_user() TO "service_role";
 CREATE OR REPLACE FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone)
@@ -1041,7 +1041,7 @@ begin
  insert into public.followups(tenant_id,customer_id,conversation_id,channel,message,scheduled_for,status,attempts,last_error) values(p_tenant_id,p_customer_id,p_conversation_id,p_channel,trim(p_message),p_scheduled_for,'scheduled',0,null) returning id into v_followup;
  return jsonb_build_object('followup_id',v_followup,'quantity',v_quantity);
 end
-$function$
+$function$;
 REVOKE ALL ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) TO PUBLIC;
 GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) TO "anon";
@@ -1080,7 +1080,7 @@ begin
 exception when unique_violation then
  select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='payment' and action_key=p_idempotency_key;
  if existing is not null then return existing; end if; raise;
-end $function$
+end $function$;
 REVOKE ALL ON FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text) TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text) TO "service_role";
@@ -1089,14 +1089,14 @@ CREATE OR REPLACE FUNCTION public.touch_conversation_from_message()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$ begin update public.conversations set last_message_at=new.created_at where id=new.conversation_id and tenant_id=new.tenant_id; return new; end; $function$
+AS $function$ begin update public.conversations set last_message_at=new.created_at where id=new.conversation_id and tenant_id=new.tenant_id; return new; end; $function$;
 REVOKE ALL ON FUNCTION public.touch_conversation_from_message() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.touch_conversation_from_message() TO "service_role";
 CREATE OR REPLACE FUNCTION public.transition_order_atomic(uuid, uuid, text, text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
-AS $function$ declare r public.orders%rowtype; existing jsonb; allowed boolean:=false; begin if auth.uid() is null or not exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()) then raise exception 'not_authorized'; end if; if length(coalesce(p_idempotency_key,''))<8 or length(p_idempotency_key)>200 then raise exception 'invalid_idempotency_key'; end if; if p_new_status not in ('draft','pending','confirmed','paid','fulfilled','canceled','failed') then raise exception 'invalid_status'; end if; select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; select * into r from public.orders where tenant_id=p_tenant_id and id=p_order_id for update; if not found then raise exception 'order_not_found'; end if; if p_new_status='paid' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; if r.status='paid' and p_new_status='fulfilled' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; allowed:=case when r.status='draft' and p_new_status in ('pending','canceled','failed') then true when r.status='pending' and p_new_status in ('confirmed','canceled','failed') then true when r.status='confirmed' and p_new_status in ('paid','canceled','failed') then true when r.status='paid' and p_new_status in ('fulfilled','canceled','failed') then true when r.status='fulfilled' and p_new_status='fulfilled' then true when r.status='canceled' and p_new_status='canceled' then true when r.status='failed' and p_new_status='failed' then true else false end; if not allowed then raise exception 'invalid_status_transition'; end if; update public.orders set status=p_new_status,updated_at=now() where id=r.id and tenant_id=p_tenant_id; insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason) values(p_tenant_id,auth.uid(),'order_status_changed','order',r.id,jsonb_build_object('status',r.status),jsonb_build_object('status',p_new_status),'Verified order lifecycle transition'); existing:=jsonb_build_object('order_id',r.id,'status',p_new_status); insert into public.order_action_receipts(tenant_id,order_id,action_key,action_type,result) values(p_tenant_id,r.id,p_idempotency_key,'status',existing); return existing; exception when unique_violation then select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; raise; end $function$
+AS $function$ declare r public.orders%rowtype; existing jsonb; allowed boolean:=false; begin if auth.uid() is null or not exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()) then raise exception 'not_authorized'; end if; if length(coalesce(p_idempotency_key,''))<8 or length(p_idempotency_key)>200 then raise exception 'invalid_idempotency_key'; end if; if p_new_status not in ('draft','pending','confirmed','paid','fulfilled','canceled','failed') then raise exception 'invalid_status'; end if; select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; select * into r from public.orders where tenant_id=p_tenant_id and id=p_order_id for update; if not found then raise exception 'order_not_found'; end if; if p_new_status='paid' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; if r.status='paid' and p_new_status='fulfilled' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; allowed:=case when r.status='draft' and p_new_status in ('pending','canceled','failed') then true when r.status='pending' and p_new_status in ('confirmed','canceled','failed') then true when r.status='confirmed' and p_new_status in ('paid','canceled','failed') then true when r.status='paid' and p_new_status in ('fulfilled','canceled','failed') then true when r.status='fulfilled' and p_new_status='fulfilled' then true when r.status='canceled' and p_new_status='canceled' then true when r.status='failed' and p_new_status='failed' then true else false end; if not allowed then raise exception 'invalid_status_transition'; end if; update public.orders set status=p_new_status,updated_at=now() where id=r.id and tenant_id=p_tenant_id; insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason) values(p_tenant_id,auth.uid(),'order_status_changed','order',r.id,jsonb_build_object('status',r.status),jsonb_build_object('status',p_new_status),'Verified order lifecycle transition'); existing:=jsonb_build_object('order_id',r.id,'status',p_new_status); insert into public.order_action_receipts(tenant_id,order_id,action_key,action_type,result) values(p_tenant_id,r.id,p_idempotency_key,'status',existing); return existing; exception when unique_violation then select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; raise; end $function$;
 REVOKE ALL ON FUNCTION public.transition_order_atomic(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.transition_order_atomic(uuid, uuid, text, text) TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.transition_order_atomic(uuid, uuid, text, text) TO "service_role";
@@ -1105,7 +1105,7 @@ CREATE OR REPLACE FUNCTION public.validate_conversation_assignment()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$ begin if new.assigned_to is not null and not exists (select 1 from public.tenant_members tm where tm.tenant_id=new.tenant_id and tm.user_id=new.assigned_to) then raise exception 'invalid_assignee'; end if; return new; end; $function$
+AS $function$ begin if new.assigned_to is not null and not exists (select 1 from public.tenant_members tm where tm.tenant_id=new.tenant_id and tm.user_id=new.assigned_to) then raise exception 'invalid_assignee'; end if; return new; end; $function$;
 REVOKE ALL ON FUNCTION public.validate_conversation_assignment() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.validate_conversation_assignment() TO "service_role";
 
