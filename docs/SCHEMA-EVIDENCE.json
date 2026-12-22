@@ -5041,6 +5041,22 @@
           "schema": "public"
         }
       ]
+    },
+    {
+      "batch": "sequences-04-exact",
+      "sequences": [
+        {
+          "max": "9223372036854775807",
+          "min": "1",
+          "name": "audit_logs_id_seq",
+          "type": "bigint",
+          "cache": "1",
+          "cycle": false,
+          "start": "1",
+          "schema": "public",
+          "increment": "1"
+        }
+      ]
     }
   ],
   "security_review": {
