@@ -5021,6 +5021,10 @@
           "authenticated_create": false
         }
       ]
+    },
+    {
+      "batch": "sequences-02-privileges",
+      "sequences": []
     }
   ],
   "security_review": {
