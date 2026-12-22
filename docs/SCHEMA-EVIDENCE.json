@@ -5064,7 +5064,8 @@
         {
           "name": "audit_logs_id_seq",
           "schema": "public",
-          "owned_by": "public.audit_logs_id_seq"
+          "owned_by": "public.audit_logs.id",
+          "pg_get_serial_sequence": "public.audit_logs_id_seq"
         }
       ]
     }
