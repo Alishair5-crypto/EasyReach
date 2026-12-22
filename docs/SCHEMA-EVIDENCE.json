@@ -2989,6 +2989,468 @@
           "rls_enabled": true
         }
       ]
+    },
+    {
+      "batch": "tables-05",
+      "tables": [
+        {
+          "table": "agent_test_runs",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "agent_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "config_fingerprint",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "test_message",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "response_preview",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "error_code",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "actor_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "agent_test_runs_actor_id_idx",
+              "definition": "CREATE INDEX agent_test_runs_actor_id_idx ON public.agent_test_runs USING btree (actor_id)"
+            },
+            {
+              "name": "agent_test_runs_agent_id_idx",
+              "definition": "CREATE INDEX agent_test_runs_agent_id_idx ON public.agent_test_runs USING btree (agent_id)"
+            },
+            {
+              "name": "agent_test_runs_lookup_idx",
+              "definition": "CREATE INDEX agent_test_runs_lookup_idx ON public.agent_test_runs USING btree (tenant_id, agent_id, created_at DESC)"
+            },
+            {
+              "name": "agent_test_runs_pkey",
+              "definition": "CREATE UNIQUE INDEX agent_test_runs_pkey ON public.agent_test_runs USING btree (id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "agent_test_runs_member_read",
+              "roles": [
+                "public"
+              ],
+              "using": "private.is_tenant_member(tenant_id)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "agent_test_runs_actor_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+            },
+            {
+              "name": "agent_test_runs_agent_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "agent_test_runs_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "agent_test_runs_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['passed'::text, 'failed'::text]))"
+            },
+            {
+              "name": "agent_test_runs_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "ai_usage_events",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "agent_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "conversation_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "provider",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "model",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "input_tokens",
+              "type": "integer",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "output_tokens",
+              "type": "integer",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "latency_ms",
+              "type": "integer",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'success'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "ai_usage_agent_idx",
+              "definition": "CREATE INDEX ai_usage_agent_idx ON public.ai_usage_events USING btree (agent_id)"
+            },
+            {
+              "name": "ai_usage_conversation_idx",
+              "definition": "CREATE INDEX ai_usage_conversation_idx ON public.ai_usage_events USING btree (conversation_id)"
+            },
+            {
+              "name": "ai_usage_events_pkey",
+              "definition": "CREATE UNIQUE INDEX ai_usage_events_pkey ON public.ai_usage_events USING btree (id)"
+            },
+            {
+              "name": "idx_ai_usage_tenant_created",
+              "definition": "CREATE INDEX idx_ai_usage_tenant_created ON public.ai_usage_events USING btree (tenant_id, created_at DESC)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "ai_usage_member_read",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(ai_usage_events.tenant_id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "ai_usage_events_agent_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "ai_usage_events_conversation_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "ai_usage_events_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "ai_usage_events_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "followups",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "customer_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "conversation_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "channel",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "message",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "scheduled_for",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'scheduled'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "attempts",
+              "type": "integer",
+              "default": "0",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "last_error",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "followups_conversation_idx",
+              "definition": "CREATE INDEX followups_conversation_idx ON public.followups USING btree (conversation_id)"
+            },
+            {
+              "name": "followups_customer_idx",
+              "definition": "CREATE INDEX followups_customer_idx ON public.followups USING btree (customer_id)"
+            },
+            {
+              "name": "followups_customer_scheduled_idx",
+              "definition": "CREATE INDEX followups_customer_scheduled_idx ON public.followups USING btree (tenant_id, customer_id, scheduled_for)"
+            },
+            {
+              "name": "followups_pkey",
+              "definition": "CREATE UNIQUE INDEX followups_pkey ON public.followups USING btree (id)"
+            },
+            {
+              "name": "idx_followups_due",
+              "definition": "CREATE INDEX idx_followups_due ON public.followups USING btree (status, scheduled_for)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "followups_member_access",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(followups.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(followups.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "followups_conversation_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "followups_customer_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "followups_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "followups_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['scheduled'::text, 'processing'::text, 'sent'::text, 'cancelled'::text, 'failed'::text]))"
+            },
+            {
+              "name": "followups_tenant_customer_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id, customer_id) REFERENCES customers(tenant_id, id) ON DELETE SET NULL"
+            },
+            {
+              "name": "followups_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        }
+      ]
     }
   ],
   "security_review": {
