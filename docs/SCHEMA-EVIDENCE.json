@@ -4475,15 +4475,15 @@
       "batch": "sequences-01",
       "sequences": [
         {
-          "max": 9223372036854776000,
-          "min": 1,
+          "max": "9223372036854775807",
+          "min": "1",
           "name": "audit_logs_id_seq",
           "type": "bigint",
-          "cache": 1,
+          "cache": "1",
           "cycle": false,
-          "start": 1,
+          "start": "1",
           "schema": "public",
-          "increment": 1
+          "increment": "1"
         }
       ]
     },
@@ -5055,6 +5055,16 @@
           "start": "1",
           "schema": "public",
           "increment": "1"
+        }
+      ]
+    },
+    {
+      "batch": "sequences-05-ownership",
+      "sequences": [
+        {
+          "name": "audit_logs_id_seq",
+          "schema": "public",
+          "owned_by": "public.audit_logs_id_seq"
         }
       ]
     }
