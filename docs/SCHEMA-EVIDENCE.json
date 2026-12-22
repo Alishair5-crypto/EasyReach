@@ -4486,9 +4486,571 @@
           "increment": 1
         }
       ]
+    },
+    {
+      "batch": "triggers-02-external",
+      "triggers": [
+        {
+          "name": "on_auth_user_created",
+          "table": "users",
+          "schema": "auth",
+          "definition": "CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()",
+          "function_name": "handle_new_user",
+          "function_schema": "public"
+        },
+        {
+          "name": "agents_resource_limit",
+          "table": "agents",
+          "schema": "public",
+          "definition": "CREATE TRIGGER agents_resource_limit BEFORE INSERT ON agents FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "ai_action_confirmations_immutable",
+          "table": "ai_action_confirmations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER ai_action_confirmations_immutable BEFORE UPDATE ON ai_action_confirmations FOR EACH ROW EXECUTE FUNCTION ai_action_confirmations_immutable_guard()",
+          "function_name": "ai_action_confirmations_immutable_guard",
+          "function_schema": "public"
+        },
+        {
+          "name": "conversations_assignment_guard",
+          "table": "conversations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER conversations_assignment_guard BEFORE INSERT OR UPDATE OF assigned_to ON conversations FOR EACH ROW EXECUTE FUNCTION validate_conversation_assignment()",
+          "function_name": "validate_conversation_assignment",
+          "function_schema": "public"
+        },
+        {
+          "name": "conversations_resource_limit",
+          "table": "conversations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER conversations_resource_limit BEFORE INSERT ON conversations FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "followups_resource_limit",
+          "table": "followups",
+          "schema": "public",
+          "definition": "CREATE TRIGGER followups_resource_limit BEFORE INSERT ON followups FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "integrations_resource_limit",
+          "table": "integrations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER integrations_resource_limit BEFORE INSERT ON integrations FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "integrations_resource_limit_update",
+          "table": "integrations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER integrations_resource_limit_update BEFORE UPDATE OF status, tenant_id ON integrations FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "knowledge_document_audit_after_write",
+          "table": "knowledge_documents",
+          "schema": "public",
+          "definition": "CREATE TRIGGER knowledge_document_audit_after_write AFTER INSERT OR UPDATE ON knowledge_documents FOR EACH ROW EXECUTE FUNCTION private.audit_knowledge_document_change()",
+          "function_name": "audit_knowledge_document_change",
+          "function_schema": "private"
+        },
+        {
+          "name": "knowledge_document_tenant_immutable",
+          "table": "knowledge_documents",
+          "schema": "public",
+          "definition": "CREATE TRIGGER knowledge_document_tenant_immutable BEFORE UPDATE OF tenant_id ON knowledge_documents FOR EACH ROW EXECUTE FUNCTION private.prevent_knowledge_tenant_reassignment()",
+          "function_name": "prevent_knowledge_tenant_reassignment",
+          "function_schema": "private"
+        },
+        {
+          "name": "messages_touch_conversation",
+          "table": "messages",
+          "schema": "public",
+          "definition": "CREATE TRIGGER messages_touch_conversation AFTER INSERT ON messages FOR EACH ROW EXECUTE FUNCTION touch_conversation_from_message()",
+          "function_name": "touch_conversation_from_message",
+          "function_schema": "public"
+        },
+        {
+          "name": "orders_resource_limit",
+          "table": "orders",
+          "schema": "public",
+          "definition": "CREATE TRIGGER orders_resource_limit BEFORE INSERT ON orders FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "products_resource_limit",
+          "table": "products",
+          "schema": "public",
+          "definition": "CREATE TRIGGER products_resource_limit BEFORE INSERT ON products FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "tenant_members_resource_limit",
+          "table": "tenant_members",
+          "schema": "public",
+          "definition": "CREATE TRIGGER tenant_members_resource_limit BEFORE INSERT ON tenant_members FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()",
+          "function_name": "enforce_resource_limit",
+          "function_schema": "public"
+        },
+        {
+          "name": "on_tenant_created_entitlement",
+          "table": "tenants",
+          "schema": "public",
+          "definition": "CREATE TRIGGER on_tenant_created_entitlement AFTER INSERT ON tenants FOR EACH ROW EXECUTE FUNCTION handle_new_tenant_entitlement()",
+          "function_name": "handle_new_tenant_entitlement",
+          "function_schema": "public"
+        },
+        {
+          "name": "tr_check_filters",
+          "table": "subscription",
+          "schema": "realtime",
+          "definition": "CREATE TRIGGER tr_check_filters BEFORE INSERT OR UPDATE ON realtime.subscription FOR EACH ROW EXECUTE FUNCTION realtime.subscription_check_filters()",
+          "function_name": "subscription_check_filters",
+          "function_schema": "realtime"
+        },
+        {
+          "name": "enforce_bucket_name_length_trigger",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER enforce_bucket_name_length_trigger BEFORE INSERT OR UPDATE OF name ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_name_length()",
+          "function_name": "enforce_bucket_name_length",
+          "function_schema": "storage"
+        },
+        {
+          "name": "enforce_versioning_status_transition",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER enforce_versioning_status_transition BEFORE UPDATE OF versioning_status ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_versioning_status_transition()",
+          "function_name": "enforce_versioning_status_transition",
+          "function_schema": "storage"
+        },
+        {
+          "name": "protect_active_lifecycle_states",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER protect_active_lifecycle_states BEFORE DELETE ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_active_lifecycle_states()",
+          "function_name": "protect_active_lifecycle_states",
+          "function_schema": "storage"
+        },
+        {
+          "name": "protect_bucket_control_insert",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER protect_bucket_control_insert BEFORE INSERT ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns('service_role')",
+          "function_name": "protect_bucket_control_columns",
+          "function_schema": "storage"
+        },
+        {
+          "name": "protect_bucket_control_update",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER protect_bucket_control_update BEFORE UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.protect_bucket_control_columns()",
+          "function_name": "protect_bucket_control_columns",
+          "function_schema": "storage"
+        },
+        {
+          "name": "protect_bucket_control_update_role",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER protect_bucket_control_update_role AFTER UPDATE OF lifecycle_configuration, lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.enforce_bucket_lifecycle_service_role('service_role')",
+          "function_name": "enforce_bucket_lifecycle_service_role",
+          "function_schema": "storage"
+        },
+        {
+          "name": "protect_buckets_delete",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER protect_buckets_delete BEFORE DELETE ON storage.buckets FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()",
+          "function_name": "protect_delete",
+          "function_schema": "storage"
+        },
+        {
+          "name": "wake_lifecycle_on_policy_write",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER wake_lifecycle_on_policy_write AFTER INSERT OR UPDATE OF lifecycle_configuration_generation ON storage.buckets FOR EACH ROW EXECUTE FUNCTION storage.wake_lifecycle_state()",
+          "function_name": "wake_lifecycle_state",
+          "function_schema": "storage"
+        },
+        {
+          "name": "wake_lifecycle_on_versioning_enable",
+          "table": "buckets",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER wake_lifecycle_on_versioning_enable AFTER UPDATE OF versioning_status ON storage.buckets FOR EACH ROW WHEN (new.lifecycle_configuration IS NOT NULL) EXECUTE FUNCTION storage.wake_lifecycle_state()",
+          "function_name": "wake_lifecycle_state",
+          "function_schema": "storage"
+        },
+        {
+          "name": "protect_objects_delete",
+          "table": "objects",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER protect_objects_delete BEFORE DELETE ON storage.objects FOR EACH STATEMENT EXECUTE FUNCTION storage.protect_delete()",
+          "function_name": "protect_delete",
+          "function_schema": "storage"
+        },
+        {
+          "name": "update_objects_updated_at",
+          "table": "objects",
+          "schema": "storage",
+          "definition": "CREATE TRIGGER update_objects_updated_at BEFORE UPDATE ON storage.objects FOR EACH ROW EXECUTE FUNCTION storage.update_updated_at_column()",
+          "function_name": "update_updated_at_column",
+          "function_schema": "storage"
+        }
+      ]
+    },
+    {
+      "batch": "privileges-01",
+      "tables": [
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "agent_test_runs"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "agents"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "ai_action_confirmations"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "ai_usage_events"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "audit_logs"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "conversations"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "customer_identities"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "customers"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "entitlements"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "followups"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "integration_secrets"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "integrations"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "knowledge_documents"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "leads"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "messages"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "owner": "postgres",
+          "table": "order_action_receipts"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "order_items"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "orders"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "plans"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "product_variants"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "products"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "profiles"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "subscriptions"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "tenant_members"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "tenants"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "usage_counters"
+        },
+        {
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=arwdDxtm/postgres",
+            "authenticated=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "owner": "postgres",
+          "table": "webhook_events"
+        }
+      ],
+      "schemas": [
+        {
+          "acl": [
+            "supabase_admin=UC/supabase_admin",
+            "anon=U/supabase_admin",
+            "authenticated=U/supabase_admin",
+            "service_role=U/supabase_admin",
+            "supabase_auth_admin=UC/supabase_admin",
+            "dashboard_user=UC/supabase_admin",
+            "postgres=U/supabase_admin"
+          ],
+          "owner": "supabase_admin",
+          "schema": "auth",
+          "anon_usage": true,
+          "authenticated_usage": true,
+          "authenticated_create": false
+        },
+        {
+          "acl": null,
+          "owner": "postgres",
+          "schema": "private",
+          "anon_usage": false,
+          "authenticated_usage": false,
+          "authenticated_create": false
+        },
+        {
+          "acl": [
+            "pg_database_owner=UC/pg_database_owner",
+            "=U/pg_database_owner",
+            "postgres=U/pg_database_owner",
+            "anon=U/pg_database_owner",
+            "authenticated=U/pg_database_owner",
+            "service_role=U/pg_database_owner"
+          ],
+          "owner": "pg_database_owner",
+          "schema": "public",
+          "anon_usage": true,
+          "authenticated_usage": true,
+          "authenticated_create": false
+        }
+      ]
     }
   ],
   "security_review": {
-    "pending": true
+    "agent_test_runs_policy": {
+      "name": "agent_test_runs_member_read",
+      "roles": [
+        "public"
+      ],
+      "using": "private.is_tenant_member(tenant_id)",
+      "finding": "Policy targets PUBLIC although predicate is tenant-membership scoped; authenticated role lacks USAGE on private schema in captured privileges. Runtime authorization test required; likely schema permission failure."
+    },
+    "entitlements_policy": {
+      "name": "entitlements_member_read",
+      "roles": [
+        "public"
+      ],
+      "finding": "Policy targets PUBLIC; predicate compares tenant_members.user_id to auth.uid(). Anonymous UID is null, but scope should be narrowed to authenticated for least privilege."
+    },
+    "security_definer_search_path": {
+      "finding": "Eight SECURITY DEFINER functions captured. Three private membership/admin helpers use search_path=public; handle_new_user uses public; touch_conversation_from_message and validate_conversation_assignment use public, pg_temp. bootstrap_tenant, enforce_resource_limit and handle_new_tenant_entitlement use empty search_path. Recommend empty search_path plus fully-qualified object references for the six non-empty-path functions."
+    },
+    "function_execute_acl": {
+      "finding": "No captured SECURITY DEFINER function grants EXECUTE to PUBLIC or anon. private membership helpers and bootstrap_tenant grant authenticated; resource-limit and tenant-entitlement triggers, auth-user handler, conversation triggers are service_role-only. This is least-privilege oriented."
+    },
+    "private_schema": {
+      "finding": "private schema owner postgres; ACL null; authenticated_usage=false and anon_usage=false. Tenant policies reference private functions. Validate with authenticated role; consider GRANT USAGE ON SCHEMA private TO authenticated if confirmed necessary. Do not grant CREATE."
+    },
+    "force_rls": {
+      "finding": "All 27 tables owned by postgres; RLS enabled; FORCE RLS disabled. Recommend FORCE RLS as defense-in-depth only after regression testing. Superusers/BYPASSRLS roles still bypass it; table owner postgres currently bypasses without FORCE. It is not a substitute for policy correctness and can affect owner-run maintenance."
+    },
+    "production_changes": "None. Read-only catalog inspection only."
   }
 }
