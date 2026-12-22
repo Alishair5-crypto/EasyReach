@@ -4470,6 +4470,22 @@
           "security_definer": true
         }
       ]
+    },
+    {
+      "batch": "sequences-01",
+      "sequences": [
+        {
+          "max": 9223372036854776000,
+          "min": 1,
+          "name": "audit_logs_id_seq",
+          "type": "bigint",
+          "cache": 1,
+          "cycle": false,
+          "start": 1,
+          "schema": "public",
+          "increment": 1
+        }
+      ]
     }
   ],
   "security_review": {
