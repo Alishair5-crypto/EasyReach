@@ -4,6 +4,11 @@
 -- Apply only after the 23-table baseline AND tracked migrations that create entitlements/order_action_receipts/ai_action_confirmations.
 -- DO NOT APPLY TO PRODUCTION.
 
+-- Remove known obsolete tracked-migration artifacts and the superseded five-argument order RPC.
+DROP POLICY IF EXISTS usage_member_insert ON public.usage_counters;
+DROP POLICY IF EXISTS usage_member_update ON public.usage_counters;
+DROP FUNCTION IF EXISTS public.create_order_atomic(uuid, uuid, text, text, jsonb);
+
 CREATE OR REPLACE FUNCTION private.audit_knowledge_document_change()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -616,5 +621,5 @@ AS $function$ begin if new.assigned_to is not null and not exists (select 1 from
 REVOKE ALL ON FUNCTION public.validate_conversation_assignment() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.validate_conversation_assignment() TO "service_role";
 
-DO $baseline$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='integrations_resource_limit_update' AND tgrelid='public.integrations'::regclass AND NOT tgisinternal) THEN CREATE TRIGGER integrations_resource_limit_update BEFORE UPDATE OF status, tenant_id ON public.integrations FOR EACH ROW EXECUTE FUNCTION public.enforce_resource_limit();; END IF; END $baseline$;
-DO $baseline$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='ai_action_confirmations_immutable' AND tgrelid='public.ai_action_confirmations'::regclass AND NOT tgisinternal) THEN CREATE TRIGGER ai_action_confirmations_immutable BEFORE UPDATE ON public.ai_action_confirmations FOR EACH ROW EXECUTE FUNCTION public.ai_action_confirmations_immutable_guard();; END IF; END $baseline$;
+DO $baseline$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='integrations_resource_limit_update' AND tgrelid='public.integrations'::regclass AND NOT tgisinternal) THEN CREATE TRIGGER integrations_resource_limit_update BEFORE UPDATE OF status, tenant_id ON public.integrations FOR EACH ROW EXECUTE FUNCTION public.enforce_resource_limit(); END IF; END $baseline$;
+DO $baseline$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='ai_action_confirmations_immutable' AND tgrelid='public.ai_action_confirmations'::regclass AND NOT tgisinternal) THEN CREATE TRIGGER ai_action_confirmations_immutable BEFORE UPDATE ON public.ai_action_confirmations FOR EACH ROW EXECUTE FUNCTION public.ai_action_confirmations_immutable_guard(); END IF; END $baseline$;
