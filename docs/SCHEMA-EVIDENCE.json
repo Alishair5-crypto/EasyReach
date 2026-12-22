@@ -4293,6 +4293,93 @@
           "security_definer": false
         }
       ]
+    },
+    {
+      "batch": "functions-03",
+      "functions": [
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "create_order_confirmation",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "jsonb",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.create_order_confirmation(p_tenant_id uuid, p_agent_id uuid, p_conversation_id uuid, p_customer_id uuid, p_payload jsonb, p_token_hash text, p_expires_at timestamp with time zone)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  confirmation_id uuid;\nbegin\n  if auth.uid() is null\n     or not exists (\n       select 1 from public.tenant_members tm\n       where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()\n     ) then\n    raise exception 'not_authorized';\n  end if;\n\n  if p_token_hash is null or length(p_token_hash)<32 or length(p_token_hash)>128 then\n    raise exception 'invalid_confirmation_token';\n  end if;\n\n  if p_expires_at <= now() or p_expires_at > now() + interval '15 minutes' then\n    raise exception 'invalid_confirmation_expiry';\n  end if;\n\n  if p_customer_id is null\n     or not exists (\n       select 1 from public.customers c\n       where c.tenant_id=p_tenant_id and c.id=p_customer_id\n     ) then\n    raise exception 'customer_not_found';\n  end if;\n\n  if p_conversation_id is not null\n     and not exists (\n       select 1 from public.conversations c\n       where c.tenant_id=p_tenant_id and c.id=p_conversation_id\n     ) then\n    raise exception 'conversation_not_found';\n  end if;\n\n  if p_agent_id is not null\n     and not exists (\n       select 1 from public.agents a\n       where a.tenant_id=p_tenant_id and a.id=p_agent_id\n     ) then\n    raise exception 'agent_not_found';\n  end if;\n\n  insert into public.ai_action_confirmations(\n    tenant_id,agent_id,conversation_id,customer_id,action_type,payload,\n    token_hash,expires_at\n  ) values (\n    p_tenant_id,p_agent_id,p_conversation_id,p_customer_id,'create_order',\n    p_payload,p_token_hash,p_expires_at\n  )\n  returning id into confirmation_id;\n\n  return jsonb_build_object(\n    'confirmation_id',confirmation_id,\n    'action_type','create_order',\n    'expires_at',p_expires_at\n  );\nend\n$function$\n",
+          "identity_args": "p_tenant_id uuid, p_agent_id uuid, p_conversation_id uuid, p_customer_id uuid, p_payload jsonb, p_token_hash text, p_expires_at timestamp with time zone",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "enforce_resource_limit",
+          "config": [
+            "search_path=\"\""
+          ],
+          "result": "trigger",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.enforce_resource_limit()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_metric text;\n  v_limit bigint;\n  v_count bigint;\n  v_status text;\nbegin\n  v_metric := case TG_TABLE_NAME\n    when 'agents' then 'agents'\n    when 'tenant_members' then 'team_members'\n    when 'products' then 'products'\n    when 'integrations' then 'channels'\n    when 'conversations' then 'conversations'\n    when 'orders' then 'orders'\n    when 'followups' then 'followups'\n    else null\n  end;\n\n  if v_metric is null then return NEW; end if;\n\n  if TG_TABLE_NAME = 'integrations' then\n    if coalesce(NEW.status, '') not in ('connected', 'connecting', 'pending') then\n      return NEW;\n    end if;\n  end if;\n\n  select sub.status, (pl.limits ->> v_metric)::bigint\n    into v_status, v_limit\n  from public.subscriptions sub\n  join public.plans pl on pl.id = sub.plan_id\n  where sub.tenant_id = NEW.tenant_id\n  order by sub.created_at desc\n  limit 1;\n\n  if v_limit is null then\n    select (pl.limits ->> v_metric)::bigint into v_limit\n    from public.plans pl\n    where pl.code = 'trial' and pl.active = true\n    limit 1;\n    v_status := 'trial';\n  end if;\n\n  if coalesce(v_status, 'trial') in ('expired', 'canceled', 'past_due', 'suspended') then\n    raise exception 'plan_inactive';\n  end if;\n  if v_limit is null or v_limit < 0 then\n    raise exception 'usage_limit_not_configured';\n  end if;\n\n  perform pg_catalog.pg_advisory_xact_lock(\n    pg_catalog.hashtextextended(NEW.tenant_id::text || ':' || v_metric, 0)\n  );\n\n  if TG_TABLE_NAME = 'integrations' then\n    if TG_OP = 'UPDATE' then\n      select count(*) into v_count\n      from public.integrations i\n      where i.tenant_id = NEW.tenant_id\n        and i.id <> NEW.id\n        and i.status in ('connected', 'connecting', 'pending');\n    else\n      select count(*) into v_count\n      from public.integrations i\n      where i.tenant_id = NEW.tenant_id\n        and i.status in ('connected', 'connecting', 'pending');\n    end if;\n  else\n    execute pg_catalog.format(\n      'select count(*) from public.%I where tenant_id = $1',\n      TG_TABLE_NAME\n    ) into v_count using NEW.tenant_id;\n  end if;\n\n  if v_count >= v_limit then\n    raise exception 'resource_limit_exceeded';\n  end if;\n\n  return NEW;\nend\n$function$\n",
+          "identity_args": "",
+          "security_definer": true
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "execute_confirmed_order_atomic",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "jsonb",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.execute_confirmed_order_atomic(p_tenant_id uuid, p_token_hash text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare c public.ai_action_confirmations%rowtype; v_order uuid; v_key text; v_hash text;\nbegin\n if auth.uid() is null or not exists(select 1 from public.tenant_members where tenant_id=p_tenant_id and user_id=auth.uid() and role in ('owner','admin','manager','sales')) then raise exception 'not_authorized'; end if;\n if p_token_hash is null or length(p_token_hash)<>64 then raise exception 'invalid_confirmation_token'; end if;\n select * into c from public.ai_action_confirmations where tenant_id=p_tenant_id and token_hash=p_token_hash for update;\n if not found then raise exception 'confirmation_not_found'; end if;\n if c.action_type<>'create_order' then raise exception 'unsupported_confirmation_action'; end if;\n if c.consumed_at is not null then raise exception 'confirmation_already_used'; end if;\n if c.confirmed_at is null then raise exception 'confirmation_required'; end if;\n if c.expires_at<=now() then raise exception 'confirmation_expired'; end if;\n v_hash:=encode(digest(c.payload::text,'sha256'),'hex');\n if v_hash<>c.payload_hash then raise exception 'confirmation_integrity_failure'; end if;\n v_key:='ai-confirmation:'||c.id::text;\n v_order:=public.create_order_atomic(p_tenant_id,c.customer_id,coalesce(c.payload->>'source_channel','dashboard'),coalesce(c.payload->>'currency','PKR'),coalesce(c.payload->'items','[]'::jsonb),v_key);\n update public.ai_action_confirmations set consumed_at=now(),confirmed_by=auth.uid() where id=c.id;\n insert into public.order_action_receipts(tenant_id,order_id,action_key,action_type,result) values(p_tenant_id,v_order,v_key,'create_order',jsonb_build_object('confirmation_id',c.id,'confirmed_by',auth.uid())) on conflict do nothing;\n insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason) values(p_tenant_id,auth.uid(),'ai.confirmed_order_created','order',v_order,jsonb_build_object('confirmation_id',c.id,'payload_hash',c.payload_hash),jsonb_build_object('order_id',v_order),'Explicit server-issued action confirmation');\n return jsonb_build_object('confirmation_id',c.id,'order_id',v_order,'action_type','create_order','consumed_at',now());\nend\n$function$\n",
+          "identity_args": "p_tenant_id uuid, p_token_hash text",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "handle_new_tenant_entitlement",
+          "config": [
+            "search_path=\"\""
+          ],
+          "result": "trigger",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.handle_new_tenant_entitlement()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  INSERT INTO public.entitlements (tenant_id, plan, status)\n  VALUES (NEW.id, 'trial', 'active')\n  ON CONFLICT (tenant_id) DO NOTHING;\n  RETURN NEW;\nEND;\n$function$\n",
+          "identity_args": "",
+          "security_definer": true
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "handle_new_user",
+          "config": [
+            "search_path=public"
+          ],
+          "result": "trigger",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.handle_new_user()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  insert into public.profiles(id,full_name)\n  values(new.id,coalesce(new.raw_user_meta_data->>'full_name',''))\n  on conflict (id) do nothing;\n  return new;\nend;\n$function$\n",
+          "identity_args": "",
+          "security_definer": true
+        }
+      ]
     }
   ],
   "security_review": {
