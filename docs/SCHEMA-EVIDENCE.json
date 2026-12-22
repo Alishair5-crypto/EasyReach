@@ -5025,6 +5025,22 @@
     {
       "batch": "sequences-02-privileges",
       "sequences": []
+    },
+    {
+      "batch": "sequences-03-acl",
+      "sequences": [
+        {
+          "acl": [
+            "postgres=rwU/postgres",
+            "anon=rwU/postgres",
+            "authenticated=rwU/postgres",
+            "service_role=rwU/postgres"
+          ],
+          "name": "audit_logs_id_seq",
+          "owner": "postgres",
+          "schema": "public"
+        }
+      ]
     }
   ],
   "security_review": {
