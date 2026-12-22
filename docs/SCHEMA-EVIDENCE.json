@@ -648,6 +648,687 @@
           "rls_enabled": true
         }
       ]
+    },
+    {
+      "batch": "tables-02",
+      "tables": [
+        {
+          "table": "audit_logs",
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "default": null,
+              "identity": "a",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "actor_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "action",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "resource_type",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "resource_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "old_data",
+              "type": "jsonb",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "new_data",
+              "type": "jsonb",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "reason",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "audit_actor_idx",
+              "definition": "CREATE INDEX audit_actor_idx ON public.audit_logs USING btree (actor_id)"
+            },
+            {
+              "name": "audit_logs_pkey",
+              "definition": "CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)"
+            },
+            {
+              "name": "audit_tenant_created_idx",
+              "definition": "CREATE INDEX audit_tenant_created_idx ON public.audit_logs USING btree (tenant_id, created_at DESC)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "audit_member_insert",
+              "roles": [
+                "authenticated"
+              ],
+              "using": null,
+              "command": "INSERT",
+              "with_check": "(( SELECT private.is_tenant_member(audit_logs.tenant_id) AS is_tenant_member) AND (actor_id = ( SELECT auth.uid() AS uid)))"
+            },
+            {
+              "name": "audit_member_read",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(audit_logs.tenant_id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "audit_logs_actor_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "audit_logs_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "audit_logs_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "customers",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "external_key",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "phone",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "email",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "preferred_language",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "consent",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tags",
+              "type": "text[]",
+              "default": "'{}'::text[]",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "notes",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "last_seen_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "customers_external_key_unique",
+              "definition": "CREATE UNIQUE INDEX customers_external_key_unique ON public.customers USING btree (tenant_id, external_key) WHERE (external_key IS NOT NULL)"
+            },
+            {
+              "name": "customers_pkey",
+              "definition": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)"
+            },
+            {
+              "name": "customers_tenant_email_idx",
+              "definition": "CREATE INDEX customers_tenant_email_idx ON public.customers USING btree (tenant_id, email)"
+            },
+            {
+              "name": "customers_tenant_id_unique",
+              "definition": "CREATE UNIQUE INDEX customers_tenant_id_unique ON public.customers USING btree (tenant_id, id)"
+            },
+            {
+              "name": "customers_tenant_name_idx",
+              "definition": "CREATE INDEX customers_tenant_name_idx ON public.customers USING btree (tenant_id, name COLLATE \"C\")"
+            },
+            {
+              "name": "customers_tenant_phone_idx",
+              "definition": "CREATE INDEX customers_tenant_phone_idx ON public.customers USING btree (tenant_id, phone)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "customers_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(customers.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(customers.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "customers_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "customers_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "customers_tenant_id_unique",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id, id)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "plans",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "code",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "description",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "limits",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "features",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "active",
+              "type": "boolean",
+              "default": "true",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "plans_code_key",
+              "definition": "CREATE UNIQUE INDEX plans_code_key ON public.plans USING btree (code)"
+            },
+            {
+              "name": "plans_pkey",
+              "definition": "CREATE UNIQUE INDEX plans_pkey ON public.plans USING btree (id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "plans_read_authenticated",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "(active = true)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "plans_code_check",
+              "type": "c",
+              "definition": "CHECK (code = ANY (ARRAY['trial'::text, 'silver'::text, 'gold'::text, 'diamond'::text]))"
+            },
+            {
+              "name": "plans_code_key",
+              "type": "u",
+              "definition": "UNIQUE (code)"
+            },
+            {
+              "name": "plans_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "subscriptions",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "plan_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'trial'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "starts_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "ends_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "provider",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "external_id",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "subscriptions_pkey",
+              "definition": "CREATE UNIQUE INDEX subscriptions_pkey ON public.subscriptions USING btree (id)"
+            },
+            {
+              "name": "subscriptions_plan_idx",
+              "definition": "CREATE INDEX subscriptions_plan_idx ON public.subscriptions USING btree (plan_id)"
+            },
+            {
+              "name": "subscriptions_tenant_id_key",
+              "definition": "CREATE UNIQUE INDEX subscriptions_tenant_id_key ON public.subscriptions USING btree (tenant_id)"
+            },
+            {
+              "name": "subscriptions_tenant_idx",
+              "definition": "CREATE INDEX subscriptions_tenant_idx ON public.subscriptions USING btree (tenant_id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "subscriptions_admin_delete",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_admin(subscriptions.tenant_id) AS is_tenant_admin)",
+              "command": "DELETE",
+              "with_check": null
+            },
+            {
+              "name": "subscriptions_admin_insert",
+              "roles": [
+                "authenticated"
+              ],
+              "using": null,
+              "command": "INSERT",
+              "with_check": "( SELECT private.is_tenant_admin(subscriptions.tenant_id) AS is_tenant_admin)"
+            },
+            {
+              "name": "subscriptions_admin_update",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_admin(subscriptions.tenant_id) AS is_tenant_admin)",
+              "command": "UPDATE",
+              "with_check": "( SELECT private.is_tenant_admin(subscriptions.tenant_id) AS is_tenant_admin)"
+            },
+            {
+              "name": "subscriptions_member_read",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(subscriptions.tenant_id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "subscriptions_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "subscriptions_plan_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (plan_id) REFERENCES plans(id)"
+            },
+            {
+              "name": "subscriptions_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['trial'::text, 'active'::text, 'past_due'::text, 'grace'::text, 'canceled'::text, 'expired'::text, 'suspended'::text]))"
+            },
+            {
+              "name": "subscriptions_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "subscriptions_tenant_id_key",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "usage_counters",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "period_start",
+              "type": "date",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "metric",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "quantity",
+              "type": "bigint",
+              "default": "0",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "usage_counters_pkey",
+              "definition": "CREATE UNIQUE INDEX usage_counters_pkey ON public.usage_counters USING btree (id)"
+            },
+            {
+              "name": "usage_counters_tenant_id_period_start_metric_key",
+              "definition": "CREATE UNIQUE INDEX usage_counters_tenant_id_period_start_metric_key ON public.usage_counters USING btree (tenant_id, period_start, metric)"
+            },
+            {
+              "name": "usage_tenant_period_idx",
+              "definition": "CREATE INDEX usage_tenant_period_idx ON public.usage_counters USING btree (tenant_id, period_start)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "usage_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(usage_counters.tenant_id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "usage_counters_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "usage_counters_quantity_check",
+              "type": "c",
+              "definition": "CHECK (quantity >= 0)"
+            },
+            {
+              "name": "usage_counters_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "usage_counters_tenant_id_period_start_metric_key",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id, period_start, metric)"
+            }
+          ],
+          "rls_enabled": true
+        }
+      ]
     }
   ],
   "security_review": {
