@@ -4380,6 +4380,96 @@
           "security_definer": true
         }
       ]
+    },
+    {
+      "batch": "functions-04",
+      "functions": [
+        {
+          "acl": [
+            "=X/postgres",
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "schedule_followup_atomic",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "jsonb",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare v_followup uuid; v_allowed boolean; v_quantity bigint;\nbegin\n if auth.uid() is null or not exists(select 1 from public.tenant_members where tenant_id=p_tenant_id and user_id=auth.uid() and role in ('owner','admin','manager','sales')) then raise exception 'not_authorized'; end if;\n if not exists(select 1 from public.subscriptions sub join public.plans pl on pl.id=sub.plan_id where sub.tenant_id=p_tenant_id and sub.status in ('active','trial') and sub.starts_at<=now() and (sub.ends_at is null or sub.ends_at>now())) then raise exception 'plan_inactive'; end if;\n if not exists(select 1 from public.customers where tenant_id=p_tenant_id and id=p_customer_id) then raise exception 'customer_not_found'; end if;\n if p_conversation_id is not null and not exists(select 1 from public.conversations where tenant_id=p_tenant_id and id=p_conversation_id and (p_customer_id is null or customer_id=p_customer_id)) then raise exception 'conversation_not_found'; end if;\n if p_channel not in ('whatsapp','website','instagram','facebook','email') then raise exception 'invalid_channel'; end if;\n if p_message is null or length(trim(p_message))=0 or length(p_message)>4000 then raise exception 'message_required'; end if;\n if p_scheduled_for is null or p_scheduled_for<=now() then raise exception 'invalid_schedule'; end if;\n select allowed,quantity into v_allowed,v_quantity from public.consume_usage(p_tenant_id,'followups',1,0);\n if not v_allowed then raise exception 'usage_limit_exceeded'; end if;\n insert into public.followups(tenant_id,customer_id,conversation_id,channel,message,scheduled_for,status,attempts,last_error) values(p_tenant_id,p_customer_id,p_conversation_id,p_channel,trim(p_message),p_scheduled_for,'scheduled',0,null) returning id into v_followup;\n return jsonb_build_object('followup_id',v_followup,'quantity',v_quantity);\nend\n$function$\n",
+          "identity_args": "p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "set_order_payment_atomic",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "jsonb",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.set_order_payment_atomic(p_tenant_id uuid, p_order_id uuid, p_payment_status text, p_idempotency_key text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare r public.orders%rowtype; existing jsonb; allowed boolean:=false;\nbegin\n if auth.uid() is null or not exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()) then raise exception 'not_authorized'; end if;\n if length(coalesce(p_idempotency_key,''))<8 or length(p_idempotency_key)>200 then raise exception 'invalid_idempotency_key'; end if;\n if p_payment_status not in ('unpaid','pending','paid','failed','refunded') then raise exception 'invalid_payment_status'; end if;\n select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='payment' and action_key=p_idempotency_key;\n if existing is not null then return existing; end if;\n select * into r from public.orders where tenant_id=p_tenant_id and id=p_order_id for update;\n if not found then raise exception 'order_not_found'; end if;\n allowed := case\n when r.payment_status='unpaid' and p_payment_status in ('pending','paid','failed') then true\n when r.payment_status='pending' and p_payment_status in ('paid','failed','unpaid') then true\n when r.payment_status='paid' and p_payment_status='refunded' then true\n when r.payment_status='failed' and p_payment_status in ('pending','unpaid') then true\n when r.payment_status='refunded' and p_payment_status='refunded' then true\n else false end;\n if not allowed then raise exception 'invalid_payment_transition'; end if;\n update public.orders set payment_status=p_payment_status,updated_at=now() where id=r.id and tenant_id=p_tenant_id;\n insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason)\n values(p_tenant_id,auth.uid(),'order_payment_changed','order',r.id,\n   jsonb_build_object('payment_status',r.payment_status),jsonb_build_object('payment_status',p_payment_status),'Payment state changed; no payment success fabricated');\n existing:=jsonb_build_object('order_id',r.id,'payment_status',p_payment_status);\n insert into public.order_action_receipts(tenant_id,order_id,action_key,action_type,result)\n values(p_tenant_id,r.id,p_idempotency_key,'payment',existing);\n return existing;\nexception when unique_violation then\n select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='payment' and action_key=p_idempotency_key;\n if existing is not null then return existing; end if; raise;\nend $function$\n",
+          "identity_args": "p_tenant_id uuid, p_order_id uuid, p_payment_status text, p_idempotency_key text",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "touch_conversation_from_message",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "trigger",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.touch_conversation_from_message()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$ begin update public.conversations set last_message_at=new.created_at where id=new.conversation_id and tenant_id=new.tenant_id; return new; end; $function$\n",
+          "identity_args": "",
+          "security_definer": true
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "transition_order_atomic",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "jsonb",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.transition_order_atomic(p_tenant_id uuid, p_order_id uuid, p_new_status text, p_idempotency_key text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$ declare r public.orders%rowtype; existing jsonb; allowed boolean:=false; begin if auth.uid() is null or not exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()) then raise exception 'not_authorized'; end if; if length(coalesce(p_idempotency_key,''))<8 or length(p_idempotency_key)>200 then raise exception 'invalid_idempotency_key'; end if; if p_new_status not in ('draft','pending','confirmed','paid','fulfilled','canceled','failed') then raise exception 'invalid_status'; end if; select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; select * into r from public.orders where tenant_id=p_tenant_id and id=p_order_id for update; if not found then raise exception 'order_not_found'; end if; if p_new_status='paid' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; if r.status='paid' and p_new_status='fulfilled' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; allowed:=case when r.status='draft' and p_new_status in ('pending','canceled','failed') then true when r.status='pending' and p_new_status in ('confirmed','canceled','failed') then true when r.status='confirmed' and p_new_status in ('paid','canceled','failed') then true when r.status='paid' and p_new_status in ('fulfilled','canceled','failed') then true when r.status='fulfilled' and p_new_status='fulfilled' then true when r.status='canceled' and p_new_status='canceled' then true when r.status='failed' and p_new_status='failed' then true else false end; if not allowed then raise exception 'invalid_status_transition'; end if; update public.orders set status=p_new_status,updated_at=now() where id=r.id and tenant_id=p_tenant_id; insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason) values(p_tenant_id,auth.uid(),'order_status_changed','order',r.id,jsonb_build_object('status',r.status),jsonb_build_object('status',p_new_status),'Verified order lifecycle transition'); existing:=jsonb_build_object('order_id',r.id,'status',p_new_status); insert into public.order_action_receipts(tenant_id,order_id,action_key,action_type,result) values(p_tenant_id,r.id,p_idempotency_key,'status',existing); return existing; exception when unique_violation then select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; raise; end $function$\n",
+          "identity_args": "p_tenant_id uuid, p_order_id uuid, p_new_status text, p_idempotency_key text",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "validate_conversation_assignment",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "trigger",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.validate_conversation_assignment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$ begin if new.assigned_to is not null and not exists (select 1 from public.tenant_members tm where tm.tenant_id=new.tenant_id and tm.user_id=new.assigned_to) then raise exception 'invalid_assignee'; end if; return new; end; $function$\n",
+          "identity_args": "",
+          "security_definer": true
+        }
+      ]
     }
   ],
   "security_review": {
