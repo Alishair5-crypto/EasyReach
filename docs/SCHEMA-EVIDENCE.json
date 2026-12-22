@@ -3451,6 +3451,586 @@
           "rls_enabled": true
         }
       ]
+    },
+    {
+      "batch": "tables-06",
+      "tables": [
+        {
+          "table": "ai_action_confirmations",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "agent_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "conversation_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "customer_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "action_type",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "payload",
+              "type": "jsonb",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "token_hash",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "expires_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "confirmed_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "consumed_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "confirmed_by",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "payload_hash",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "ai_action_confirmations_active_idx",
+              "definition": "CREATE INDEX ai_action_confirmations_active_idx ON public.ai_action_confirmations USING btree (tenant_id, action_type, expires_at) WHERE (consumed_at IS NULL)"
+            },
+            {
+              "name": "ai_action_confirmations_agent_id_idx",
+              "definition": "CREATE INDEX ai_action_confirmations_agent_id_idx ON public.ai_action_confirmations USING btree (agent_id)"
+            },
+            {
+              "name": "ai_action_confirmations_confirmed_by_idx",
+              "definition": "CREATE INDEX ai_action_confirmations_confirmed_by_idx ON public.ai_action_confirmations USING btree (confirmed_by)"
+            },
+            {
+              "name": "ai_action_confirmations_conversation_id_idx",
+              "definition": "CREATE INDEX ai_action_confirmations_conversation_id_idx ON public.ai_action_confirmations USING btree (conversation_id)"
+            },
+            {
+              "name": "ai_action_confirmations_customer_id_idx",
+              "definition": "CREATE INDEX ai_action_confirmations_customer_id_idx ON public.ai_action_confirmations USING btree (customer_id)"
+            },
+            {
+              "name": "ai_action_confirmations_payload_hash_idx",
+              "definition": "CREATE UNIQUE INDEX ai_action_confirmations_payload_hash_idx ON public.ai_action_confirmations USING btree (id, payload_hash)"
+            },
+            {
+              "name": "ai_action_confirmations_pkey",
+              "definition": "CREATE UNIQUE INDEX ai_action_confirmations_pkey ON public.ai_action_confirmations USING btree (id)"
+            },
+            {
+              "name": "ai_action_confirmations_tenant_idx",
+              "definition": "CREATE INDEX ai_action_confirmations_tenant_idx ON public.ai_action_confirmations USING btree (tenant_id, created_at DESC)"
+            },
+            {
+              "name": "ai_action_confirmations_token_hash_unique",
+              "definition": "CREATE UNIQUE INDEX ai_action_confirmations_token_hash_unique ON public.ai_action_confirmations USING btree (token_hash)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "ai_action_confirmations_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(ai_action_confirmations.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(ai_action_confirmations.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "ai_action_confirmations_action_type_check",
+              "type": "c",
+              "definition": "CHECK (action_type = ANY (ARRAY['create_order'::text, 'send_product'::text, 'send_checkout'::text, 'schedule_followup'::text]))"
+            },
+            {
+              "name": "ai_action_confirmations_agent_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "ai_action_confirmations_confirmed_by_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "ai_action_confirmations_conversation_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "ai_action_confirmations_customer_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "ai_action_confirmations_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "ai_action_confirmations_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "ai_action_confirmations_token_hash_unique",
+              "type": "u",
+              "definition": "UNIQUE (token_hash)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "customer_identities",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "customer_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "channel",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "external_id",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "display_name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "phone",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "email",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "metadata",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "customer_identities_customer_idx",
+              "definition": "CREATE INDEX customer_identities_customer_idx ON public.customer_identities USING btree (tenant_id, customer_id)"
+            },
+            {
+              "name": "customer_identities_lookup_idx",
+              "definition": "CREATE INDEX customer_identities_lookup_idx ON public.customer_identities USING btree (tenant_id, channel, external_id)"
+            },
+            {
+              "name": "customer_identities_pkey",
+              "definition": "CREATE UNIQUE INDEX customer_identities_pkey ON public.customer_identities USING btree (id)"
+            },
+            {
+              "name": "customer_identities_tenant_id_channel_external_id_key",
+              "definition": "CREATE UNIQUE INDEX customer_identities_tenant_id_channel_external_id_key ON public.customer_identities USING btree (tenant_id, channel, external_id)"
+            },
+            {
+              "name": "customer_identities_tenant_id_id_key",
+              "definition": "CREATE UNIQUE INDEX customer_identities_tenant_id_id_key ON public.customer_identities USING btree (tenant_id, id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "customer_identities_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(customer_identities.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(customer_identities.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "customer_identities_channel_check",
+              "type": "c",
+              "definition": "CHECK (channel = ANY (ARRAY['whatsapp'::text, 'website'::text, 'shopify'::text, 'woocommerce'::text, 'instagram'::text, 'facebook'::text, 'email'::text, 'google_sheets'::text, 'crm'::text, 'pos'::text, 'custom_api'::text]))"
+            },
+            {
+              "name": "customer_identities_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "customer_identities_tenant_customer_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id, customer_id) REFERENCES customers(tenant_id, id) ON DELETE CASCADE"
+            },
+            {
+              "name": "customer_identities_tenant_id_channel_external_id_key",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id, channel, external_id)"
+            },
+            {
+              "name": "customer_identities_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "customer_identities_tenant_id_id_key",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id, id)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "entitlements",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "plan",
+              "type": "text",
+              "default": "'trial'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'active'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "entitlements_pkey",
+              "definition": "CREATE UNIQUE INDEX entitlements_pkey ON public.entitlements USING btree (id)"
+            },
+            {
+              "name": "entitlements_tenant_id_key",
+              "definition": "CREATE UNIQUE INDEX entitlements_tenant_id_key ON public.entitlements USING btree (tenant_id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "entitlements_member_read",
+              "roles": [
+                "public"
+              ],
+              "using": "(EXISTS ( SELECT 1\n   FROM tenant_members tm\n  WHERE ((tm.tenant_id = entitlements.tenant_id) AND (tm.user_id = ( SELECT auth.uid() AS uid)))))",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "entitlements_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "entitlements_plan_check",
+              "type": "c",
+              "definition": "CHECK (plan = ANY (ARRAY['trial'::text, 'starter'::text, 'pro'::text, 'enterprise'::text]))"
+            },
+            {
+              "name": "entitlements_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "entitlements_tenant_id_key",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "order_action_receipts",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "order_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "action_key",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "action_type",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "result",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "order_action_receipts_order_id_idx",
+              "definition": "CREATE INDEX order_action_receipts_order_id_idx ON public.order_action_receipts USING btree (order_id)"
+            },
+            {
+              "name": "order_action_receipts_pkey",
+              "definition": "CREATE UNIQUE INDEX order_action_receipts_pkey ON public.order_action_receipts USING btree (id)"
+            },
+            {
+              "name": "order_action_receipts_tenant_id_order_id_action_type_action_key",
+              "definition": "CREATE UNIQUE INDEX order_action_receipts_tenant_id_order_id_action_type_action_key ON public.order_action_receipts USING btree (tenant_id, order_id, action_type, action_key)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "order_action_receipts_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(order_action_receipts.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(order_action_receipts.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "order_action_receipts_action_type_check",
+              "type": "c",
+              "definition": "CHECK (action_type = ANY (ARRAY['status'::text, 'payment'::text]))"
+            },
+            {
+              "name": "order_action_receipts_order_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "order_action_receipts_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "order_action_receipts_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "order_action_receipts_tenant_id_order_id_action_type_action_key",
+              "type": "u",
+              "definition": "UNIQUE (tenant_id, order_id, action_type, action_key)"
+            }
+          ],
+          "rls_enabled": true
+        }
+      ]
     }
   ],
   "security_review": {
