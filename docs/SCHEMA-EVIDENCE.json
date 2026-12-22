@@ -5063,10 +5063,43 @@
       "finding": "Eight SECURITY DEFINER functions captured. Three private membership/admin helpers use search_path=public; handle_new_user uses public; touch_conversation_from_message and validate_conversation_assignment use public, pg_temp. bootstrap_tenant, enforce_resource_limit and handle_new_tenant_entitlement use empty search_path. Recommend empty search_path plus fully-qualified object references for the six non-empty-path functions."
     },
     "function_execute_acl": {
-      "finding": "No captured SECURITY DEFINER function grants EXECUTE to PUBLIC or anon. private membership helpers and bootstrap_tenant grant authenticated; resource-limit and tenant-entitlement triggers, auth-user handler, conversation triggers are service_role-only. This is least-privilege oriented."
+      "finding": "No captured SECURITY DEFINER function grants EXECUTE to PUBLIC or anon. private membership helpers and bootstrap_tenant grant authenticated; resource-limit and tenant-entitlement triggers, auth-user handler, conversation triggers are service_role-only. This is least-privilege oriented.",
+      "additional_finding": "PUBLIC and anon have EXECUTE on invoker functions public.create_order_atomic and public.schedule_followup_atomic. Both explicitly reject requests when auth.uid() is null and check tenant membership, but EXECUTE should be restricted to authenticated as least privilege. The trigger-only public.ai_action_confirmations_immutable_guard also has PUBLIC/anon EXECUTE; trigger functions cannot be called as ordinary SQL functions."
     },
     "private_schema": {
-      "finding": "private schema owner postgres; ACL null; authenticated_usage=false and anon_usage=false. Tenant policies reference private functions. Validate with authenticated role; consider GRANT USAGE ON SCHEMA private TO authenticated if confirmed necessary. Do not grant CREATE."
+      "finding": "private schema owner postgres; ACL null; authenticated_usage=false and anon_usage=false. Tenant policies reference private functions. Validate with authenticated role; consider GRANT USAGE ON SCHEMA private TO authenticated if confirmed necessary. Do not grant CREATE.",
+      "runtime_probe": {
+        "result": "CONFIRMED_FAILURE",
+        "role": "authenticated",
+        "test": "SET ROLE authenticated; SELECT private.is_tenant_member(NULL::uuid);",
+        "error": "42501 permission denied for schema private",
+        "impact": "RLS policies referencing private.* cannot be assumed operational for authenticated requests; this affects tenant-scoped reads/writes and needs urgent production remediation planning. No production changes were made."
+      },
+      "affected_policy_tables": [
+        "agents",
+        "integrations",
+        "tenant_members",
+        "tenants",
+        "audit_logs",
+        "customers",
+        "subscriptions",
+        "usage_counters",
+        "conversations",
+        "knowledge_documents",
+        "messages",
+        "product_variants",
+        "products",
+        "leads",
+        "order_items",
+        "orders",
+        "webhook_events",
+        "agent_test_runs",
+        "ai_usage_events",
+        "followups",
+        "ai_action_confirmations",
+        "customer_identities",
+        "order_action_receipts"
+      ]
     },
     "force_rls": {
       "finding": "All 27 tables owned by postgres; RLS enabled; FORCE RLS disabled. Recommend FORCE RLS as defense-in-depth only after regression testing. Superusers/BYPASSRLS roles still bypass it; table owner postgres currently bypasses without FORCE. It is not a substitute for policy correctness and can affect owner-run maintenance."
