@@ -2211,6 +2211,784 @@
           "rls_enabled": true
         }
       ]
+    },
+    {
+      "batch": "tables-04",
+      "tables": [
+        {
+          "table": "integration_secrets",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "integration_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "provider",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "encrypted_payload",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "key_version",
+              "type": "integer",
+              "default": "1",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "integration_secrets_integration_id_key",
+              "definition": "CREATE UNIQUE INDEX integration_secrets_integration_id_key ON public.integration_secrets USING btree (integration_id)"
+            },
+            {
+              "name": "integration_secrets_pkey",
+              "definition": "CREATE UNIQUE INDEX integration_secrets_pkey ON public.integration_secrets USING btree (id)"
+            },
+            {
+              "name": "integration_secrets_tenant_idx",
+              "definition": "CREATE INDEX integration_secrets_tenant_idx ON public.integration_secrets USING btree (tenant_id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "integration_secrets_member_none",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "false",
+              "command": "ALL",
+              "with_check": "false"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "integration_secrets_integration_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "integration_secrets_integration_id_key",
+              "type": "u",
+              "definition": "UNIQUE (integration_id)"
+            },
+            {
+              "name": "integration_secrets_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "integration_secrets_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "leads",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "customer_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'new'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "source_channel",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "budget",
+              "type": "numeric(14,2)",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "intent",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "notes",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "leads_customer_created_idx",
+              "definition": "CREATE INDEX leads_customer_created_idx ON public.leads USING btree (tenant_id, customer_id, created_at DESC)"
+            },
+            {
+              "name": "leads_customer_idx",
+              "definition": "CREATE INDEX leads_customer_idx ON public.leads USING btree (customer_id)"
+            },
+            {
+              "name": "leads_pkey",
+              "definition": "CREATE UNIQUE INDEX leads_pkey ON public.leads USING btree (id)"
+            },
+            {
+              "name": "leads_tenant_idx",
+              "definition": "CREATE INDEX leads_tenant_idx ON public.leads USING btree (tenant_id, created_at DESC)"
+            },
+            {
+              "name": "leads_tenant_status_idx",
+              "definition": "CREATE INDEX leads_tenant_status_idx ON public.leads USING btree (tenant_id, status, updated_at DESC)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "leads_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(leads.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(leads.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "leads_customer_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "leads_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "leads_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['new'::text, 'qualified'::text, 'won'::text, 'lost'::text]))"
+            },
+            {
+              "name": "leads_tenant_customer_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id, customer_id) REFERENCES customers(tenant_id, id) ON DELETE SET NULL"
+            },
+            {
+              "name": "leads_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "order_items",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "order_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "product_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "variant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "quantity",
+              "type": "numeric(14,3)",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "unit_price",
+              "type": "numeric(14,2)",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "total",
+              "type": "numeric(14,2)",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "metadata",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "order_items_order_idx",
+              "definition": "CREATE INDEX order_items_order_idx ON public.order_items USING btree (order_id)"
+            },
+            {
+              "name": "order_items_pkey",
+              "definition": "CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)"
+            },
+            {
+              "name": "order_items_product_idx",
+              "definition": "CREATE INDEX order_items_product_idx ON public.order_items USING btree (product_id)"
+            },
+            {
+              "name": "order_items_tenant_idx",
+              "definition": "CREATE INDEX order_items_tenant_idx ON public.order_items USING btree (tenant_id)"
+            },
+            {
+              "name": "order_items_variant_idx",
+              "definition": "CREATE INDEX order_items_variant_idx ON public.order_items USING btree (variant_id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "order_items_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(order_items.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(order_items.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "order_items_order_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "order_items_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "order_items_product_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "order_items_quantity_check",
+              "type": "c",
+              "definition": "CHECK (quantity > 0::numeric)"
+            },
+            {
+              "name": "order_items_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "order_items_total_check",
+              "type": "c",
+              "definition": "CHECK (total >= 0::numeric)"
+            },
+            {
+              "name": "order_items_unit_price_check",
+              "type": "c",
+              "definition": "CHECK (unit_price >= 0::numeric)"
+            },
+            {
+              "name": "order_items_variant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE SET NULL"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "orders",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "customer_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "external_id",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'draft'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "currency",
+              "type": "text",
+              "default": "'PKR'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "subtotal",
+              "type": "numeric(14,2)",
+              "default": "0",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "discount",
+              "type": "numeric(14,2)",
+              "default": "0",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "total",
+              "type": "numeric(14,2)",
+              "default": "0",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "payment_status",
+              "type": "text",
+              "default": "'unpaid'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "source_channel",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "metadata",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "creation_idempotency_key",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "orders_customer_created_idx",
+              "definition": "CREATE INDEX orders_customer_created_idx ON public.orders USING btree (tenant_id, customer_id, created_at DESC)"
+            },
+            {
+              "name": "orders_customer_idx",
+              "definition": "CREATE INDEX orders_customer_idx ON public.orders USING btree (customer_id)"
+            },
+            {
+              "name": "orders_external_unique",
+              "definition": "CREATE UNIQUE INDEX orders_external_unique ON public.orders USING btree (tenant_id, external_id) WHERE (external_id IS NOT NULL)"
+            },
+            {
+              "name": "orders_pkey",
+              "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+            },
+            {
+              "name": "orders_tenant_creation_idempotency_key_uq",
+              "definition": "CREATE UNIQUE INDEX orders_tenant_creation_idempotency_key_uq ON public.orders USING btree (tenant_id, creation_idempotency_key) WHERE (creation_idempotency_key IS NOT NULL)"
+            },
+            {
+              "name": "orders_tenant_external_unique",
+              "definition": "CREATE UNIQUE INDEX orders_tenant_external_unique ON public.orders USING btree (tenant_id, source_channel, external_id) WHERE (external_id IS NOT NULL)"
+            },
+            {
+              "name": "orders_tenant_idx",
+              "definition": "CREATE INDEX orders_tenant_idx ON public.orders USING btree (tenant_id, created_at DESC)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "orders_member",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(orders.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(orders.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "orders_customer_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "orders_payment_status_check",
+              "type": "c",
+              "definition": "CHECK (payment_status = ANY (ARRAY['unpaid'::text, 'pending'::text, 'paid'::text, 'failed'::text, 'refunded'::text]))"
+            },
+            {
+              "name": "orders_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "orders_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'pending'::text, 'confirmed'::text, 'paid'::text, 'fulfilled'::text, 'canceled'::text, 'failed'::text]))"
+            },
+            {
+              "name": "orders_tenant_customer_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id, customer_id) REFERENCES customers(tenant_id, id) ON DELETE SET NULL"
+            },
+            {
+              "name": "orders_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "webhook_events",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "integration_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "provider",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "external_event_id",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "event_type",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "payload",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "signature_verified",
+              "type": "boolean",
+              "default": "false",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'received'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "error_message",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "received_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "processed_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "idx_webhook_tenant_received",
+              "definition": "CREATE INDEX idx_webhook_tenant_received ON public.webhook_events USING btree (tenant_id, received_at DESC)"
+            },
+            {
+              "name": "webhook_events_integration_idx",
+              "definition": "CREATE INDEX webhook_events_integration_idx ON public.webhook_events USING btree (integration_id)"
+            },
+            {
+              "name": "webhook_events_pkey",
+              "definition": "CREATE UNIQUE INDEX webhook_events_pkey ON public.webhook_events USING btree (id)"
+            },
+            {
+              "name": "webhook_events_provider_external_unique",
+              "definition": "CREATE UNIQUE INDEX webhook_events_provider_external_unique ON public.webhook_events USING btree (provider, external_event_id) WHERE (external_event_id IS NOT NULL)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "webhook_events_member_read",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(webhook_events.tenant_id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "webhook_events_integration_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (integration_id) REFERENCES integrations(id) ON DELETE SET NULL"
+            },
+            {
+              "name": "webhook_events_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "webhook_events_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['received'::text, 'processing'::text, 'processed'::text, 'failed'::text, 'ignored'::text]))"
+            },
+            {
+              "name": "webhook_events_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE SET NULL"
+            }
+          ],
+          "rls_enabled": true
+        }
+      ]
     }
   ],
   "security_review": {
