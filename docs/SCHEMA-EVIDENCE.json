@@ -1,0 +1,656 @@
+{
+  "format_version": 1,
+  "project_id": "kgkqnvfsgalyhdxqcffl",
+  "source": "Read-only Supabase PostgreSQL catalog; schema metadata only; no row data or secret values",
+  "captured_at": "2026-12-22",
+  "batches": [
+    {
+      "batch": "tables-01",
+      "tables": [
+        {
+          "table": "agents",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'draft'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "language",
+              "type": "text",
+              "default": "'auto'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "description",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "language_mode",
+              "type": "text",
+              "default": "'auto'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "system_prompt",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "sales_rules",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "published_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "widget_public_key",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "widget_allowed_origins",
+              "type": "jsonb",
+              "default": "'[]'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "agents_pkey",
+              "definition": "CREATE UNIQUE INDEX agents_pkey ON public.agents USING btree (id)"
+            },
+            {
+              "name": "agents_widget_public_key_unique",
+              "definition": "CREATE UNIQUE INDEX agents_widget_public_key_unique ON public.agents USING btree (widget_public_key) WHERE (widget_public_key IS NOT NULL)"
+            },
+            {
+              "name": "idx_agents_tenant",
+              "definition": "CREATE INDEX idx_agents_tenant ON public.agents USING btree (tenant_id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "agents_member_access",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(agents.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(agents.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "agents_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "agents_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'testing'::text, 'active'::text, 'paused'::text]))"
+            },
+            {
+              "name": "agents_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "agents_widget_allowed_origins_array_chk",
+              "type": "c",
+              "definition": "CHECK (jsonb_typeof(widget_allowed_origins) = 'array'::text)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "integrations",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "kind",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "status",
+              "type": "text",
+              "default": "'not_connected'::text",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "display_name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "last_sync_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "error_message",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "provider_external_id",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "metadata",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "idx_integrations_tenant",
+              "definition": "CREATE INDEX idx_integrations_tenant ON public.integrations USING btree (tenant_id)"
+            },
+            {
+              "name": "integrations_kind_external_unique",
+              "definition": "CREATE UNIQUE INDEX integrations_kind_external_unique ON public.integrations USING btree (kind, provider_external_id) WHERE (provider_external_id IS NOT NULL)"
+            },
+            {
+              "name": "integrations_pkey",
+              "definition": "CREATE UNIQUE INDEX integrations_pkey ON public.integrations USING btree (id)"
+            },
+            {
+              "name": "integrations_tenant_kind_idx",
+              "definition": "CREATE INDEX integrations_tenant_kind_idx ON public.integrations USING btree (tenant_id, kind)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "integrations_member_access",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(integrations.tenant_id) AS is_tenant_member)",
+              "command": "ALL",
+              "with_check": "( SELECT private.is_tenant_member(integrations.tenant_id) AS is_tenant_member)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "integrations_kind_check",
+              "type": "c",
+              "definition": "CHECK (kind = ANY (ARRAY['whatsapp_meta'::text, 'whatsapp_evolution'::text, 'website'::text, 'shopify'::text, 'woocommerce'::text, 'instagram'::text, 'facebook'::text, 'email'::text, 'google_sheets'::text, 'crm'::text, 'pos'::text, 'custom_api'::text]))"
+            },
+            {
+              "name": "integrations_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "integrations_status_check",
+              "type": "c",
+              "definition": "CHECK (status = ANY (ARRAY['not_connected'::text, 'preparing'::text, 'qr_ready'::text, 'waiting_for_scan'::text, 'connecting'::text, 'connected'::text, 'reconnecting'::text, 'disconnected'::text, 'authentication_required'::text, 'error'::text]))"
+            },
+            {
+              "name": "integrations_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "profiles",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "full_name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "profiles_pkey",
+              "definition": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "profiles_self",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "(( SELECT auth.uid() AS uid) = id)",
+              "command": "ALL",
+              "with_check": "(( SELECT auth.uid() AS uid) = id)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "profiles_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "profiles_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "tenant_members",
+          "columns": [
+            {
+              "name": "tenant_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "user_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "role",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "idx_tenant_members_user",
+              "definition": "CREATE INDEX idx_tenant_members_user ON public.tenant_members USING btree (user_id)"
+            },
+            {
+              "name": "tenant_members_pkey",
+              "definition": "CREATE UNIQUE INDEX tenant_members_pkey ON public.tenant_members USING btree (tenant_id, user_id)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "tenant_members_admin_delete",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "(( SELECT private.is_tenant_admin(tenant_members.tenant_id) AS is_tenant_admin) AND (role <> 'owner'::text))",
+              "command": "DELETE",
+              "with_check": null
+            },
+            {
+              "name": "tenant_members_admin_update",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "(( SELECT private.is_tenant_admin(tenant_members.tenant_id) AS is_tenant_admin) AND (role <> 'owner'::text))",
+              "command": "UPDATE",
+              "with_check": "(( SELECT private.is_tenant_admin(tenant_members.tenant_id) AS is_tenant_admin) AND (role = ANY (ARRAY['admin'::text, 'manager'::text, 'sales'::text, 'support'::text, 'viewer'::text])))"
+            },
+            {
+              "name": "tenant_members_insert",
+              "roles": [
+                "authenticated"
+              ],
+              "using": null,
+              "command": "INSERT",
+              "with_check": "((( SELECT private.is_tenant_admin(tenant_members.tenant_id) AS is_tenant_admin) AND (role = ANY (ARRAY['admin'::text, 'manager'::text, 'sales'::text, 'support'::text, 'viewer'::text]))) OR ((user_id = ( SELECT auth.uid() AS uid)) AND (role = 'owner'::text) AND (EXISTS ( SELECT 1\n   FROM tenants t\n  WHERE ((t.id = tenant_members.tenant_id) AND (t.owner_id = ( SELECT auth.uid() AS uid)))))))"
+            },
+            {
+              "name": "tenant_members_member_read",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(tenant_members.tenant_id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "tenant_members_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (tenant_id, user_id)"
+            },
+            {
+              "name": "tenant_members_role_check",
+              "type": "c",
+              "definition": "CHECK (role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text, 'sales'::text, 'support'::text, 'viewer'::text]))"
+            },
+            {
+              "name": "tenant_members_tenant_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE"
+            },
+            {
+              "name": "tenant_members_user_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+            }
+          ],
+          "rls_enabled": true
+        },
+        {
+          "table": "tenants",
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "default": "gen_random_uuid()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "owner_id",
+              "type": "uuid",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "name",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "slug",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "created_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "business_type",
+              "type": "text",
+              "default": null,
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "country",
+              "type": "text",
+              "default": "'PK'::text",
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "currency",
+              "type": "text",
+              "default": "'PKR'::text",
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "timezone",
+              "type": "text",
+              "default": "'Asia/Karachi'::text",
+              "identity": "",
+              "nullable": true,
+              "generated": ""
+            },
+            {
+              "name": "onboarding_step",
+              "type": "smallint",
+              "default": "1",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            },
+            {
+              "name": "onboarding_completed",
+              "type": "boolean",
+              "default": "false",
+              "identity": "",
+              "nullable": false,
+              "generated": ""
+            }
+          ],
+          "indexes": [
+            {
+              "name": "tenants_owner_idx",
+              "definition": "CREATE INDEX tenants_owner_idx ON public.tenants USING btree (owner_id)"
+            },
+            {
+              "name": "tenants_pkey",
+              "definition": "CREATE UNIQUE INDEX tenants_pkey ON public.tenants USING btree (id)"
+            },
+            {
+              "name": "tenants_slug_key",
+              "definition": "CREATE UNIQUE INDEX tenants_slug_key ON public.tenants USING btree (slug)"
+            },
+            {
+              "name": "tenants_slug_unique",
+              "definition": "CREATE UNIQUE INDEX tenants_slug_unique ON public.tenants USING btree (slug) WHERE (slug IS NOT NULL)"
+            }
+          ],
+          "policies": [
+            {
+              "name": "tenants_admin_update",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_admin(tenants.id) AS is_tenant_admin)",
+              "command": "UPDATE",
+              "with_check": "( SELECT private.is_tenant_admin(tenants.id) AS is_tenant_admin)"
+            },
+            {
+              "name": "tenants_member_read",
+              "roles": [
+                "authenticated"
+              ],
+              "using": "( SELECT private.is_tenant_member(tenants.id) AS is_tenant_member)",
+              "command": "SELECT",
+              "with_check": null
+            },
+            {
+              "name": "tenants_owner_insert",
+              "roles": [
+                "authenticated"
+              ],
+              "using": null,
+              "command": "INSERT",
+              "with_check": "(( SELECT auth.uid() AS uid) = owner_id)"
+            }
+          ],
+          "rls_forced": false,
+          "constraints": [
+            {
+              "name": "tenants_owner_id_fkey",
+              "type": "f",
+              "definition": "FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+            },
+            {
+              "name": "tenants_pkey",
+              "type": "p",
+              "definition": "PRIMARY KEY (id)"
+            },
+            {
+              "name": "tenants_slug_key",
+              "type": "u",
+              "definition": "UNIQUE (slug)"
+            }
+          ],
+          "rls_enabled": true
+        }
+      ]
+    }
+  ],
+  "security_review": {
+    "pending": true
+  }
+}
