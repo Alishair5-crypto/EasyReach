@@ -2,7 +2,7 @@
 
 **Last evidence baseline:** 2026-12-22  
 **Repository:** `Alishair5-crypto/EasyReach`  
-**Branch observed:** `main`  
+**Branch observed:** `main` (schema recovery PR branch: `chore/schema-evidence-baseline-20261222`)  
 **Production URL:** https://easyreach-rho.vercel.app
 
 Read this file before every task. Update it after every task using verified repository, test, migration and production evidence. The dated audit is `docs/AUDIT-2026-12-22.md`; the product execution plan is `docs/MASTER-PLAN.md`.
@@ -41,6 +41,19 @@ The shared-server/QR-only model is the product requirement. Production QR pairin
 - Latest commit observed in audit: `27ed7d90b3e65429ef94c01cfd9b69064200ff7e`.
 - These are dated audit observations, not a live assertion about current deployment health.
 
+
+## Schema recovery evidence — 2026-12-22
+
+- Live Supabase project `kgkqnvfsgalyhdxqcffl` was inspected through read-only catalog queries; PostgreSQL 17.12, ap-southeast-1, ACTIVE_HEALTHY.
+- Verified 27 public tables; RLS enabled on 27/27; FORCE RLS enabled on 0/27.
+- 23 public tables have no CREATE TABLE definition in the 13 tracked migration files. Four table definitions are present in tracked migrations: `entitlements`, `customer_identities`, `order_action_receipts`, `ai_action_confirmations`.
+- Catalog evidence (columns/defaults, constraints, indexes, policies, triggers, 20 public/private functions, sequences and privileges) is saved in `docs/SCHEMA-EVIDENCE.json` on PR branch `chore/schema-evidence-baseline-20261222`; no row data or secret values included.
+- PR #5: https://github.com/Alishair5-crypto/EasyReach/pull/5 — open, not merged. Adds `20241011000000_production_schema_baseline.sql` and `20261222000000_production_function_trigger_reconciliation.sql`. PostgreSQL 17 baseline/reconciliation replay and repeat-execution test passed; project CI passed npm test, typecheck, npm audit and build.
+- Production remained read-only; no migration applied and no production policy/grant changed.
+- Security finding: `authenticated` lacks USAGE on schema `private`, although 23 table policies invoke `private.*` helpers. A read-only `SET ROLE authenticated` probe failed with SQLSTATE 42501, permission denied for schema private.
+- Security findings: `agent_test_runs_member_read` and `entitlements_member_read` target PUBLIC; six SECURITY DEFINER functions use non-empty search_path; invoker RPCs `create_order_atomic` and `schedule_followup_atomic` grant EXECUTE to PUBLIC/anon.
+- Full 44-migration replay is NOT verified: production reports 44 applied migrations but only 13 SQL files are tracked; at least one tracked policy migration targets a policy name absent from live schema. `supabase/config.toml` is not present in the repository and was not reconstructed.
+
 ## Module status baseline
 
 Status meanings: DONE = implementation and verification evidence; PARTIAL = implementation exists but incomplete or not fully verified; NOT STARTED = no implementation evidence found; UNVERIFIED = insufficient evidence to determine state. No module was certified DONE in the dated audit.
@@ -78,10 +91,10 @@ Status meanings: DONE = implementation and verification evidence; PARTIAL = impl
 
 ## Blockers and unverified items
 
-1. **Live Supabase schema UNVERIFIED.** No live schema report was available during the audit.
-2. **Foundational migration gap:** tracked migrations were previously found without CREATE TABLE definitions for `tenants`, `tenant_members`, `subscriptions` and `plans`. Do not guess their schema; obtain live schema evidence and reconcile migrations.
+1. **Live Supabase schema verified on 2026-12-22:** 27 public tables, RLS enabled on all 27. Exact evidence and reproducibility PR are documented above; full 44-migration replay remains unverified.
+2. **Foundational migration gap:** 23 of 27 live public tables lack CREATE TABLE definitions in tracked migrations. A catalog-derived baseline is open in PR #5; do not apply it to production without explicit approval and migration-history reconciliation.
 3. **Production `SUPER_ADMIN_EMAIL` configuration UNVERIFIED.** Documentation placeholder only: `[OWNER_EMAIL]`. Do not put the real email or any secret in this file.
-4. Live RLS policies, FORCE RLS, grants, function security and cross-tenant negative tests are UNVERIFIED.
+4. RLS policies, grants, SECURITY DEFINER search_path and execute permissions were catalog-inspected. Authenticated access to private schema helpers is confirmed blocked by missing schema USAGE. FORCE RLS is disabled on all 27 tables; cross-tenant negative tests remain unverified.
 5. Production Evolution QR lifecycle and complete Meta/Evolution delivery tests are UNVERIFIED.
 6. Production-wide error absence is not established; Vercel runtime log retrieval exceeded the observed Hobby retention window.
 
@@ -98,7 +111,7 @@ Status meanings: DONE = implementation and verification evidence; PARTIAL = impl
 - RLS, tenant isolation and auditability.
 - Tests for auth, roles, entitlements and cross-tenant denial.
 
-**Baseline progress: 45% (qualitative estimate).** Basis: audit estimates across auth/owner (90%), tenant/workspace (50%), member permissions (35%), plans/entitlements (25%), onboarding (60%), AI foundation (50%), knowledge (20%), inbox/handoff (65%), WhatsApp (60%), CRM/commerce (50%), migration/RLS (10%) and production verification (25%). Rounded engineering assessment, not test coverage.
+**Baseline progress: 45% (qualitative estimate; unchanged).** Schema recovery advanced materially: production catalog evidence is saved, the 23-table baseline and function/trigger reconciliation are in PR #5, and clean PostgreSQL 17 replay plus project CI pass. Phase 1 remains incomplete pending review/merge, full tracked-migration reconciliation, and a separately approved production security remediation. This is not test coverage.
 
 ### Phase 2 — WhatsApp provider adapter, conversations, knowledge and grounded agent
 
