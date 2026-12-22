@@ -619,15 +619,15 @@ begin
 end;
 $function$
 REVOKE ALL ON FUNCTION private.audit_knowledge_document_change() FROM PUBLIC, anon, authenticated, service_role;
-CREATE OR REPLACE FUNCTION private.is_tenant_admin(p_tenant uuid)
+CREATE OR REPLACE FUNCTION private.is_tenant_admin(uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ select exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant and tm.user_id=auth.uid() and tm.role in ('owner','admin')); $function$
-REVOKE ALL ON FUNCTION private.is_tenant_admin(p_tenant uuid) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION private.is_tenant_admin(p_tenant uuid) TO "authenticated";
-CREATE OR REPLACE FUNCTION private.is_tenant_knowledge_editor(p_tenant uuid)
+REVOKE ALL ON FUNCTION private.is_tenant_admin(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_tenant_admin(uuid) TO "authenticated";
+CREATE OR REPLACE FUNCTION private.is_tenant_knowledge_editor(uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -641,16 +641,16 @@ AS $function$
       and tm.role in ('owner', 'admin', 'manager')
   );
 $function$
-REVOKE ALL ON FUNCTION private.is_tenant_knowledge_editor(p_tenant uuid) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION private.is_tenant_knowledge_editor(p_tenant uuid) TO "authenticated";
-CREATE OR REPLACE FUNCTION private.is_tenant_member(p_tenant uuid)
+REVOKE ALL ON FUNCTION private.is_tenant_knowledge_editor(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_tenant_knowledge_editor(uuid) TO "authenticated";
+CREATE OR REPLACE FUNCTION private.is_tenant_member(uuid)
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ select exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant and tm.user_id=auth.uid()); $function$
-REVOKE ALL ON FUNCTION private.is_tenant_member(p_tenant uuid) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION private.is_tenant_member(p_tenant uuid) TO "authenticated";
+REVOKE ALL ON FUNCTION private.is_tenant_member(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.is_tenant_member(uuid) TO "authenticated";
 CREATE OR REPLACE FUNCTION private.prevent_knowledge_tenant_reassignment()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -682,7 +682,7 @@ GRANT EXECUTE ON FUNCTION public.ai_action_confirmations_immutable_guard() TO PU
 GRANT EXECUTE ON FUNCTION public.ai_action_confirmations_immutable_guard() TO "anon";
 GRANT EXECUTE ON FUNCTION public.ai_action_confirmations_immutable_guard() TO "authenticated";
 GRANT EXECUTE ON FUNCTION public.ai_action_confirmations_immutable_guard() TO "service_role";
-CREATE OR REPLACE FUNCTION public.bootstrap_tenant(p_business_name text, p_business_type text, p_agent_name text)
+CREATE OR REPLACE FUNCTION public.bootstrap_tenant(text, text, text)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -749,10 +749,10 @@ begin
   return v_tenant;
 end;
 $function$
-REVOKE ALL ON FUNCTION public.bootstrap_tenant(p_business_name text, p_business_type text, p_agent_name text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.bootstrap_tenant(p_business_name text, p_business_type text, p_agent_name text) TO "service_role";
-GRANT EXECUTE ON FUNCTION public.bootstrap_tenant(p_business_name text, p_business_type text, p_agent_name text) TO "authenticated";
-CREATE OR REPLACE FUNCTION public.confirm_ai_action(p_tenant_id uuid, p_token_hash text)
+REVOKE ALL ON FUNCTION public.bootstrap_tenant(text, text, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bootstrap_tenant(text, text, text) TO "service_role";
+GRANT EXECUTE ON FUNCTION public.bootstrap_tenant(text, text, text) TO "authenticated";
+CREATE OR REPLACE FUNCTION public.confirm_ai_action(uuid, text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -792,10 +792,10 @@ begin
   );
 end
 $function$
-REVOKE ALL ON FUNCTION public.confirm_ai_action(p_tenant_id uuid, p_token_hash text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.confirm_ai_action(p_tenant_id uuid, p_token_hash text) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.confirm_ai_action(p_tenant_id uuid, p_token_hash text) TO "service_role";
-CREATE OR REPLACE FUNCTION public.consume_usage(p_tenant_id uuid, p_metric text, p_quantity bigint, p_limit bigint)
+REVOKE ALL ON FUNCTION public.confirm_ai_action(uuid, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.confirm_ai_action(uuid, text) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.confirm_ai_action(uuid, text) TO "service_role";
+CREATE OR REPLACE FUNCTION public.consume_usage(uuid, text, bigint, bigint)
  RETURNS TABLE(allowed boolean, quantity bigint)
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -827,10 +827,10 @@ begin
  return query select true,v_qty;
 end
 $function$
-REVOKE ALL ON FUNCTION public.consume_usage(p_tenant_id uuid, p_metric text, p_quantity bigint, p_limit bigint) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.consume_usage(p_tenant_id uuid, p_metric text, p_quantity bigint, p_limit bigint) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.consume_usage(p_tenant_id uuid, p_metric text, p_quantity bigint, p_limit bigint) TO "service_role";
-CREATE OR REPLACE FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text)
+REVOKE ALL ON FUNCTION public.consume_usage(uuid, text, bigint, bigint) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.consume_usage(uuid, text, bigint, bigint) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.consume_usage(uuid, text, bigint, bigint) TO "service_role";
+CREATE OR REPLACE FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -866,12 +866,12 @@ exception when unique_violation then select id into v_order from public.orders w
 when invalid_text_representation then raise exception 'invalid_item_id';
 end
 $function$
-REVOKE ALL ON FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text) TO PUBLIC;
-GRANT EXECUTE ON FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text) TO "anon";
-GRANT EXECUTE ON FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text) TO "service_role";
-CREATE OR REPLACE FUNCTION public.create_order_confirmation(p_tenant_id uuid, p_agent_id uuid, p_conversation_id uuid, p_customer_id uuid, p_payload jsonb, p_token_hash text, p_expires_at timestamp with time zone)
+REVOKE ALL ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) TO "anon";
+GRANT EXECUTE ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.create_order_atomic(uuid, uuid, text, text, jsonb, text) TO "service_role";
+CREATE OR REPLACE FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -935,9 +935,9 @@ begin
   );
 end
 $function$
-REVOKE ALL ON FUNCTION public.create_order_confirmation(p_tenant_id uuid, p_agent_id uuid, p_conversation_id uuid, p_customer_id uuid, p_payload jsonb, p_token_hash text, p_expires_at timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.create_order_confirmation(p_tenant_id uuid, p_agent_id uuid, p_conversation_id uuid, p_customer_id uuid, p_payload jsonb, p_token_hash text, p_expires_at timestamp with time zone) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.create_order_confirmation(p_tenant_id uuid, p_agent_id uuid, p_conversation_id uuid, p_customer_id uuid, p_payload jsonb, p_token_hash text, p_expires_at timestamp with time zone) TO "service_role";
+REVOKE ALL ON FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.create_order_confirmation(uuid, uuid, uuid, uuid, jsonb, text, timestamp with time zone) TO "service_role";
 CREATE OR REPLACE FUNCTION public.enforce_resource_limit()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1025,7 +1025,7 @@ end
 $function$
 REVOKE ALL ON FUNCTION public.enforce_resource_limit() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.enforce_resource_limit() TO "service_role";
-CREATE OR REPLACE FUNCTION public.execute_confirmed_order_atomic(p_tenant_id uuid, p_token_hash text)
+CREATE OR REPLACE FUNCTION public.execute_confirmed_order_atomic(uuid, text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -1050,9 +1050,9 @@ begin
  return jsonb_build_object('confirmation_id',c.id,'order_id',v_order,'action_type','create_order','consumed_at',now());
 end
 $function$
-REVOKE ALL ON FUNCTION public.execute_confirmed_order_atomic(p_tenant_id uuid, p_token_hash text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.execute_confirmed_order_atomic(p_tenant_id uuid, p_token_hash text) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.execute_confirmed_order_atomic(p_tenant_id uuid, p_token_hash text) TO "service_role";
+REVOKE ALL ON FUNCTION public.execute_confirmed_order_atomic(uuid, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.execute_confirmed_order_atomic(uuid, text) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.execute_confirmed_order_atomic(uuid, text) TO "service_role";
 CREATE OR REPLACE FUNCTION public.handle_new_tenant_entitlement()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1083,7 +1083,7 @@ end;
 $function$
 REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.handle_new_user() TO "service_role";
-CREATE OR REPLACE FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone)
+CREATE OR REPLACE FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -1103,12 +1103,12 @@ begin
  return jsonb_build_object('followup_id',v_followup,'quantity',v_quantity);
 end
 $function$
-REVOKE ALL ON FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone) TO PUBLIC;
-GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone) TO "anon";
-GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(p_tenant_id uuid, p_customer_id uuid, p_conversation_id uuid, p_channel text, p_message text, p_scheduled_for timestamp with time zone) TO "service_role";
-CREATE OR REPLACE FUNCTION public.set_order_payment_atomic(p_tenant_id uuid, p_order_id uuid, p_payment_status text, p_idempotency_key text)
+REVOKE ALL ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) TO "anon";
+GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.schedule_followup_atomic(uuid, uuid, uuid, text, text, timestamp with time zone) TO "service_role";
+CREATE OR REPLACE FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
@@ -1142,9 +1142,9 @@ exception when unique_violation then
  select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='payment' and action_key=p_idempotency_key;
  if existing is not null then return existing; end if; raise;
 end $function$
-REVOKE ALL ON FUNCTION public.set_order_payment_atomic(p_tenant_id uuid, p_order_id uuid, p_payment_status text, p_idempotency_key text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.set_order_payment_atomic(p_tenant_id uuid, p_order_id uuid, p_payment_status text, p_idempotency_key text) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.set_order_payment_atomic(p_tenant_id uuid, p_order_id uuid, p_payment_status text, p_idempotency_key text) TO "service_role";
+REVOKE ALL ON FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.set_order_payment_atomic(uuid, uuid, text, text) TO "service_role";
 CREATE OR REPLACE FUNCTION public.touch_conversation_from_message()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1153,14 +1153,14 @@ CREATE OR REPLACE FUNCTION public.touch_conversation_from_message()
 AS $function$ begin update public.conversations set last_message_at=new.created_at where id=new.conversation_id and tenant_id=new.tenant_id; return new; end; $function$
 REVOKE ALL ON FUNCTION public.touch_conversation_from_message() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.touch_conversation_from_message() TO "service_role";
-CREATE OR REPLACE FUNCTION public.transition_order_atomic(p_tenant_id uuid, p_order_id uuid, p_new_status text, p_idempotency_key text)
+CREATE OR REPLACE FUNCTION public.transition_order_atomic(uuid, uuid, text, text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
 AS $function$ declare r public.orders%rowtype; existing jsonb; allowed boolean:=false; begin if auth.uid() is null or not exists(select 1 from public.tenant_members tm where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()) then raise exception 'not_authorized'; end if; if length(coalesce(p_idempotency_key,''))<8 or length(p_idempotency_key)>200 then raise exception 'invalid_idempotency_key'; end if; if p_new_status not in ('draft','pending','confirmed','paid','fulfilled','canceled','failed') then raise exception 'invalid_status'; end if; select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; select * into r from public.orders where tenant_id=p_tenant_id and id=p_order_id for update; if not found then raise exception 'order_not_found'; end if; if p_new_status='paid' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; if r.status='paid' and p_new_status='fulfilled' and r.payment_status<>'paid' then raise exception 'payment_not_verified'; end if; allowed:=case when r.status='draft' and p_new_status in ('pending','canceled','failed') then true when r.status='pending' and p_new_status in ('confirmed','canceled','failed') then true when r.status='confirmed' and p_new_status in ('paid','canceled','failed') then true when r.status='paid' and p_new_status in ('fulfilled','canceled','failed') then true when r.status='fulfilled' and p_new_status='fulfilled' then true when r.status='canceled' and p_new_status='canceled' then true when r.status='failed' and p_new_status='failed' then true else false end; if not allowed then raise exception 'invalid_status_transition'; end if; update public.orders set status=p_new_status,updated_at=now() where id=r.id and tenant_id=p_tenant_id; insert into public.audit_logs(tenant_id,actor_id,action,resource_type,resource_id,old_data,new_data,reason) values(p_tenant_id,auth.uid(),'order_status_changed','order',r.id,jsonb_build_object('status',r.status),jsonb_build_object('status',p_new_status),'Verified order lifecycle transition'); existing:=jsonb_build_object('order_id',r.id,'status',p_new_status); insert into public.order_action_receipts(tenant_id,order_id,action_key,action_type,result) values(p_tenant_id,r.id,p_idempotency_key,'status',existing); return existing; exception when unique_violation then select result into existing from public.order_action_receipts where tenant_id=p_tenant_id and order_id=p_order_id and action_type='status' and action_key=p_idempotency_key; if existing is not null then return existing; end if; raise; end $function$
-REVOKE ALL ON FUNCTION public.transition_order_atomic(p_tenant_id uuid, p_order_id uuid, p_new_status text, p_idempotency_key text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.transition_order_atomic(p_tenant_id uuid, p_order_id uuid, p_new_status text, p_idempotency_key text) TO "authenticated";
-GRANT EXECUTE ON FUNCTION public.transition_order_atomic(p_tenant_id uuid, p_order_id uuid, p_new_status text, p_idempotency_key text) TO "service_role";
+REVOKE ALL ON FUNCTION public.transition_order_atomic(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.transition_order_atomic(uuid, uuid, text, text) TO "authenticated";
+GRANT EXECUTE ON FUNCTION public.transition_order_atomic(uuid, uuid, text, text) TO "service_role";
 CREATE OR REPLACE FUNCTION public.validate_conversation_assignment()
  RETURNS trigger
  LANGUAGE plpgsql
