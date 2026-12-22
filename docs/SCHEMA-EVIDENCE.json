@@ -4031,6 +4031,95 @@
           "rls_enabled": true
         }
       ]
+    },
+    {
+      "batch": "triggers-01",
+      "triggers": [
+        {
+          "name": "agents_resource_limit",
+          "table": "agents",
+          "schema": "public",
+          "definition": "CREATE TRIGGER agents_resource_limit BEFORE INSERT ON agents FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "ai_action_confirmations_immutable",
+          "table": "ai_action_confirmations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER ai_action_confirmations_immutable BEFORE UPDATE ON ai_action_confirmations FOR EACH ROW EXECUTE FUNCTION ai_action_confirmations_immutable_guard()"
+        },
+        {
+          "name": "conversations_assignment_guard",
+          "table": "conversations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER conversations_assignment_guard BEFORE INSERT OR UPDATE OF assigned_to ON conversations FOR EACH ROW EXECUTE FUNCTION validate_conversation_assignment()"
+        },
+        {
+          "name": "conversations_resource_limit",
+          "table": "conversations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER conversations_resource_limit BEFORE INSERT ON conversations FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "followups_resource_limit",
+          "table": "followups",
+          "schema": "public",
+          "definition": "CREATE TRIGGER followups_resource_limit BEFORE INSERT ON followups FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "integrations_resource_limit",
+          "table": "integrations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER integrations_resource_limit BEFORE INSERT ON integrations FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "integrations_resource_limit_update",
+          "table": "integrations",
+          "schema": "public",
+          "definition": "CREATE TRIGGER integrations_resource_limit_update BEFORE UPDATE OF status, tenant_id ON integrations FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "knowledge_document_audit_after_write",
+          "table": "knowledge_documents",
+          "schema": "public",
+          "definition": "CREATE TRIGGER knowledge_document_audit_after_write AFTER INSERT OR UPDATE ON knowledge_documents FOR EACH ROW EXECUTE FUNCTION private.audit_knowledge_document_change()"
+        },
+        {
+          "name": "knowledge_document_tenant_immutable",
+          "table": "knowledge_documents",
+          "schema": "public",
+          "definition": "CREATE TRIGGER knowledge_document_tenant_immutable BEFORE UPDATE OF tenant_id ON knowledge_documents FOR EACH ROW EXECUTE FUNCTION private.prevent_knowledge_tenant_reassignment()"
+        },
+        {
+          "name": "messages_touch_conversation",
+          "table": "messages",
+          "schema": "public",
+          "definition": "CREATE TRIGGER messages_touch_conversation AFTER INSERT ON messages FOR EACH ROW EXECUTE FUNCTION touch_conversation_from_message()"
+        },
+        {
+          "name": "orders_resource_limit",
+          "table": "orders",
+          "schema": "public",
+          "definition": "CREATE TRIGGER orders_resource_limit BEFORE INSERT ON orders FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "products_resource_limit",
+          "table": "products",
+          "schema": "public",
+          "definition": "CREATE TRIGGER products_resource_limit BEFORE INSERT ON products FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "tenant_members_resource_limit",
+          "table": "tenant_members",
+          "schema": "public",
+          "definition": "CREATE TRIGGER tenant_members_resource_limit BEFORE INSERT ON tenant_members FOR EACH ROW EXECUTE FUNCTION enforce_resource_limit()"
+        },
+        {
+          "name": "on_tenant_created_entitlement",
+          "table": "tenants",
+          "schema": "public",
+          "definition": "CREATE TRIGGER on_tenant_created_entitlement AFTER INSERT ON tenants FOR EACH ROW EXECUTE FUNCTION handle_new_tenant_entitlement()"
+        }
+      ]
     }
   ],
   "security_review": {
