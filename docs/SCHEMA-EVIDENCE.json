@@ -4199,6 +4199,100 @@
           "security_definer": false
         }
       ]
+    },
+    {
+      "batch": "functions-02",
+      "functions": [
+        {
+          "acl": [
+            "=X/postgres",
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "ai_action_confirmations_immutable_guard",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "trigger",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.ai_action_confirmations_immutable_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nbegin\n  if new.tenant_id<>old.tenant_id or new.agent_id is distinct from old.agent_id or new.conversation_id is distinct from old.conversation_id or new.customer_id is distinct from old.customer_id or new.action_type<>old.action_type or new.payload<>old.payload or new.payload_hash<>old.payload_hash or new.token_hash<>old.token_hash or new.expires_at<>old.expires_at or new.created_at<>old.created_at then\n    raise exception 'confirmation_immutable';\n  end if;\n  return new;\nend\n$function$\n",
+          "identity_args": "",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "service_role=X/postgres",
+            "authenticated=X/postgres"
+          ],
+          "name": "bootstrap_tenant",
+          "config": [
+            "search_path=\"\""
+          ],
+          "result": "uuid",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.bootstrap_tenant(p_business_name text, p_business_type text, p_agent_name text)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_uid uuid := auth.uid();\n  v_tenant uuid;\n  v_slug text;\n  v_agent uuid;\n  v_plan uuid;\nbegin\n  if v_uid is null then\n    raise exception 'not_authenticated' using errcode = '42501';\n  end if;\n\n  if pg_catalog.length(pg_catalog.btrim(coalesce(p_business_name, ''))) < 2\n     or pg_catalog.length(pg_catalog.btrim(p_business_name)) > 120 then\n    raise exception 'invalid_business_name';\n  end if;\n  if pg_catalog.length(pg_catalog.btrim(coalesce(p_business_type, ''))) < 2\n     or pg_catalog.length(pg_catalog.btrim(p_business_type)) > 80 then\n    raise exception 'invalid_business_type';\n  end if;\n  if pg_catalog.length(pg_catalog.btrim(coalesce(p_agent_name, ''))) < 2\n     or pg_catalog.length(pg_catalog.btrim(p_agent_name)) > 80 then\n    raise exception 'invalid_agent_name';\n  end if;\n\n  v_slug := pg_catalog.regexp_replace(pg_catalog.lower(pg_catalog.btrim(p_business_name)), '[^a-z0-9]+', '-', 'g');\n  v_slug := pg_catalog.btrim(v_slug, '-');\n  if v_slug = '' then v_slug := 'business'; end if;\n  v_slug := pg_catalog.left(v_slug, 70) || '-' ||\n    pg_catalog.substr(pg_catalog.replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 8);\n\n  insert into public.tenants(owner_id, name, slug, business_type, onboarding_step, onboarding_completed)\n    values (v_uid, pg_catalog.btrim(p_business_name), v_slug, pg_catalog.btrim(p_business_type), 4, false)\n    returning id into v_tenant;\n\n  insert into public.tenant_members(tenant_id, user_id, role)\n    values (v_tenant, v_uid, 'owner');\n\n  insert into public.agents(tenant_id, name, status, language, language_mode)\n    values (v_tenant, pg_catalog.btrim(p_agent_name), 'draft', 'auto', 'auto')\n    returning id into v_agent;\n\n  insert into public.integrations(tenant_id, kind, status, display_name)\n    select v_tenant, k, 'not_connected', pg_catalog.initcap(pg_catalog.replace(k, '_', ' '))\n    from pg_catalog.unnest(array[\n      'website','whatsapp_meta','whatsapp_evolution','shopify','woocommerce',\n      'instagram','facebook','email','google_sheets','crm','pos','custom_api'\n    ]) as kinds(k);\n\n  select id into v_plan from public.plans where code = 'trial' and active = true limit 1;\n  if v_plan is null then raise exception 'trial_plan_missing'; end if;\n\n  insert into public.subscriptions(tenant_id, plan_id, status)\n    values (v_tenant, v_plan, 'trial');\n\n  insert into public.audit_logs(tenant_id, actor_id, action, resource_type, resource_id, new_data)\n    values (v_tenant, v_uid, 'tenant_bootstrap', 'tenant', v_tenant,\n      pg_catalog.jsonb_build_object('agent_id', v_agent));\n\n  return v_tenant;\nend;\n$function$\n",
+          "identity_args": "p_business_name text, p_business_type text, p_agent_name text",
+          "security_definer": true
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "confirm_ai_action",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "jsonb",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.confirm_ai_action(p_tenant_id uuid, p_token_hash text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  c public.ai_action_confirmations%rowtype;\nbegin\n  if auth.uid() is null\n     or not exists (\n       select 1 from public.tenant_members tm\n       where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()\n     ) then\n    raise exception 'not_authorized';\n  end if;\n\n  select * into c\n  from public.ai_action_confirmations\n  where tenant_id=p_tenant_id\n    and token_hash=p_token_hash\n  for update;\n\n  if not found then raise exception 'confirmation_not_found'; end if;\n  if c.consumed_at is not null then raise exception 'confirmation_already_used'; end if;\n  if c.expires_at <= now() then raise exception 'confirmation_expired'; end if;\n\n  if c.confirmed_at is null then\n    update public.ai_action_confirmations\n    set confirmed_at=now(),confirmed_by=auth.uid()\n    where id=c.id;\n  end if;\n\n  return jsonb_build_object(\n    'confirmation_id',c.id,\n    'action_type',c.action_type,\n    'confirmed',true,\n    'expires_at',c.expires_at\n  );\nend\n$function$\n",
+          "identity_args": "p_tenant_id uuid, p_token_hash text",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "postgres=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "consume_usage",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "TABLE(allowed boolean, quantity bigint)",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.consume_usage(p_tenant_id uuid, p_metric text, p_quantity bigint, p_limit bigint)\n RETURNS TABLE(allowed boolean, quantity bigint)\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n v_period date:=date_trunc('month',now())::date;\n v_qty bigint;\n v_limit bigint;\nbegin\n if p_quantity is null or p_quantity<=0 then raise exception 'invalid_usage_request'; end if;\n if not exists(select 1 from tenant_members where tenant_id=p_tenant_id and user_id=auth.uid()) then raise exception 'not_authorized'; end if;\n select (pl.limits->>p_metric)::bigint into v_limit\n from subscriptions sub join plans pl on pl.id=sub.plan_id\n where sub.tenant_id=p_tenant_id\n order by sub.created_at desc\n limit 1;\n if v_limit is null or v_limit<0 then raise exception 'usage_limit_not_configured'; end if;\n insert into usage_counters(tenant_id,period_start,metric,quantity,updated_at)\n values(p_tenant_id,v_period,p_metric,p_quantity,now())\n on conflict(tenant_id,period_start,metric) do update\n set quantity=usage_counters.quantity+p_quantity,updated_at=now()\n returning usage_counters.quantity into v_qty;\n if v_qty>v_limit then\n   update usage_counters set quantity=quantity-p_quantity,updated_at=now()\n   where tenant_id=p_tenant_id and period_start=v_period and metric=p_metric\n   returning quantity into v_qty;\n   return query select false,v_qty;\n end if;\n return query select true,v_qty;\nend\n$function$\n",
+          "identity_args": "p_tenant_id uuid, p_metric text, p_quantity bigint, p_limit bigint",
+          "security_definer": false
+        },
+        {
+          "acl": [
+            "=X/postgres",
+            "postgres=X/postgres",
+            "anon=X/postgres",
+            "authenticated=X/postgres",
+            "service_role=X/postgres"
+          ],
+          "name": "create_order_atomic",
+          "config": [
+            "search_path=public, pg_temp"
+          ],
+          "result": "uuid",
+          "schema": "public",
+          "language": "plpgsql",
+          "definition": "CREATE OR REPLACE FUNCTION public.create_order_atomic(p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text)\n RETURNS uuid\n LANGUAGE plpgsql\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare v_order uuid; v_item jsonb; v_product uuid; v_variant uuid; v_qty numeric; v_unit numeric; v_total numeric:=0; v_name text; v_avail boolean; v_inv numeric; v_variant_inv numeric;\nbegin\n if auth.uid() is null or not exists(select 1 from public.tenant_members where tenant_id=p_tenant_id and user_id=auth.uid() and role in ('owner','admin','manager','sales')) then raise exception 'not_authorized'; end if;\n if not exists(select 1 from public.subscriptions sub join public.plans pl on pl.id=sub.plan_id where sub.tenant_id=p_tenant_id and sub.status in ('active','trial') and sub.starts_at<=now() and (sub.ends_at is null or sub.ends_at>now()) and coalesce((pl.features->>'orders')::boolean,false)=true) then raise exception 'plan_inactive'; end if;\n if p_idempotency_key is null or length(trim(p_idempotency_key))<8 or length(trim(p_idempotency_key))>200 then raise exception 'invalid_idempotency_key'; end if;\n select id into v_order from public.orders where tenant_id=p_tenant_id and creation_idempotency_key=trim(p_idempotency_key) limit 1; if v_order is not null then return v_order; end if;\n if p_customer_id is not null and not exists(select 1 from public.customers where tenant_id=p_tenant_id and id=p_customer_id) then raise exception 'customer_not_found'; end if;\n if jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 or jsonb_array_length(p_items)>50 then raise exception 'invalid_items'; end if;\n v_order:=gen_random_uuid();\n insert into public.orders(id,tenant_id,customer_id,status,currency,subtotal,discount,total,payment_status,source_channel,metadata,creation_idempotency_key) values(v_order,p_tenant_id,p_customer_id,'pending',coalesce(nullif(p_currency,''),'PKR'),0,0,0,'unpaid',nullif(p_source_channel,''),'{}'::jsonb,trim(p_idempotency_key));\n for v_item in select value from jsonb_array_elements(p_items) loop\n  v_product:=nullif(v_item->>'product_id','')::uuid; v_variant:=nullif(v_item->>'variant_id','')::uuid; v_qty:=coalesce((v_item->>'quantity')::numeric,0);\n  if v_qty<=0 or v_qty>10000 then raise exception 'invalid_quantity'; end if;\n  if v_variant is not null then\n   select coalesce(pv.sale_price,pv.price),pv.availability,pv.inventory_quantity,pv.product_id,p.name into v_unit,v_avail,v_variant_inv,v_product,v_name from public.product_variants pv join public.products p on p.id=pv.product_id and p.tenant_id=pv.tenant_id where pv.tenant_id=p_tenant_id and pv.id=v_variant for update;\n   if v_unit is null then raise exception 'variant_price_unavailable'; end if;\n   if v_avail is false or (v_variant_inv is not null and v_variant_inv<v_qty) then raise exception 'insufficient_inventory'; end if;\n   update public.product_variants set inventory_quantity=case when inventory_quantity is null then null else inventory_quantity-v_qty end where tenant_id=p_tenant_id and id=v_variant;\n  elsif v_product is not null then\n   select coalesce(sale_price,price),availability,inventory_quantity,name into v_unit,v_avail,v_inv,v_name from public.products where tenant_id=p_tenant_id and id=v_product for update;\n   if v_unit is null then raise exception 'product_price_unavailable'; end if;\n   if v_avail is false or (v_inv is not null and v_inv<v_qty) then raise exception 'insufficient_inventory'; end if;\n   update public.products set inventory_quantity=case when inventory_quantity is null then null else inventory_quantity-v_qty end where tenant_id=p_tenant_id and id=v_product;\n  else raise exception 'product_required'; end if;\n  v_total:=v_total+(v_unit*v_qty); insert into public.order_items(tenant_id,order_id,product_id,variant_id,quantity,unit_price,total,metadata) values(p_tenant_id,v_order,v_product,v_variant,v_qty,v_unit,v_unit*v_qty,jsonb_build_object('product_name',v_name));\n end loop;\n update public.orders set subtotal=v_total,total=v_total where id=v_order and tenant_id=p_tenant_id; return v_order;\nexception when unique_violation then select id into v_order from public.orders where tenant_id=p_tenant_id and creation_idempotency_key=trim(p_idempotency_key) limit 1; if v_order is not null then return v_order; end if; raise;\nwhen invalid_text_representation then raise exception 'invalid_item_id';\nend\n$function$\n",
+          "identity_args": "p_tenant_id uuid, p_customer_id uuid, p_source_channel text, p_currency text, p_items jsonb, p_idempotency_key text",
+          "security_definer": false
+        }
+      ]
     }
   ],
   "security_review": {
